@@ -256,6 +256,10 @@
   .dl-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
   .dl-liste button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px 14px!important;min-height:0!important;height:100%}
   .dl-liste b{font-family:Fraunces,Georgia,serif;font-size:17px}.dl-liste span{font-size:13px;color:var(--encre2)}
+  .dh-ep{grid-column:1/-1;margin:8px 0 0;font-family:Fraunces,Georgia,serif;font-size:15px;color:var(--rouge);border-bottom:1px solid var(--trait);padding-bottom:4px}
+  .dh-outils{display:flex;gap:10px;align-items:center;margin-bottom:8px}.dh-outils input{flex:1;min-width:0;font:inherit;font-size:15px;padding:9px 12px;border:1px solid var(--trait);border-radius:10px;background:#fffaf0;color:var(--encre)}
+  #dh-compte{font-size:13px;color:var(--encre2);white-space:nowrap}
+  .dh-filtres{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.dh-filtres button{min-height:34px!important;font-size:13px!important}.dh-filtres [aria-pressed=true]{background:var(--encre)!important;color:var(--papier)!important;border-color:var(--encre)!important}
   .dl-liste .fait{border-color:var(--or-fonce);box-shadow:inset 0 0 0 1px var(--or-fonce)}
   .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
   .badge{border:1px solid var(--trait);border-radius:12px;padding:10px;text-align:center;background:#fffaf0}
@@ -374,6 +378,8 @@
 <dialog id="d-histoires" class="dl" aria-labelledby="dh-titre"><div class="dl-corps">
   <div class="dl-tete"><h2 id="dh-titre">📖 Histoires</h2><button type="button" class="rc-x" data-fermer aria-label="Fermer">×</button></div>
   <p class="dl-intro">Des voyages guidés : à chaque étape, la carte vole vers le lieu et la frise va à la date.</p>
+  <div class="dh-outils"><input id="dh-q" type="search" placeholder="Chercher une histoire (ex : Napoléon, Vikings, Médine)" aria-label="Chercher une histoire"><span id="dh-compte" aria-live="polite"></span></div>
+  <div class="dh-filtres" id="dh-filtres" role="group" aria-label="Filtrer les histoires"></div>
   <div class="dl-liste" id="dh-liste"></div></div></dialog>
 <dialog id="d-quiz" class="dl" aria-labelledby="dq-titre"><div class="dl-corps">
   <div class="dl-tete"><h2 id="dq-titre">🎯 Quiz</h2><button type="button" class="rc-x" data-fermer aria-label="Fermer">×</button></div>
@@ -388,23 +394,24 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <!-- Pays actuels et capitales : Natural Earth (domaine public) -->
-<script src="donnees/pays.js?v=20261220w"></script>
-<script src="donnees/noms-historiques.js?v=20261220w"></script>
-<script src="js/carte.js?v=20261220w"></script>
-<script src="js/temps.js?v=20261220w"></script>
+<script src="donnees/pays.js?v=20261220x"></script>
+<script src="donnees/noms-historiques.js?v=20261220x"></script>
+<script src="js/carte.js?v=20261220x"></script>
+<script src="js/temps.js?v=20261220x"></script>
 <!-- Portraits (Wikidata / Wikimedia Commons), données chargées à la demande -->
-<script src="donnees/noms-commons.js?v=20261220w"></script>
-<script src="js/portraits.js?v=20261220w"></script>
+<script src="donnees/noms-commons.js?v=20261220x"></script>
+<script src="js/portraits.js?v=20261220x"></script>
 <!-- Faits divers et journaux du jour (Gallica) -->
-<script src="donnees/faits-divers.js?v=20261220w"></script>
-<script src="js/journaux.js?v=20261220w"></script>
+<script src="donnees/faits-divers.js?v=20261220x"></script>
+<script src="js/journaux.js?v=20261220x"></script>
 <!-- Je voyage : vidéo satellite entre deux dates -->
-<script src="js/panneau.js?v=20261220w"></script>
-<script src="js/voyage.js?v=20261220w"></script>
-<script src="js/partage.js?v=20261220w"></script>
-<script src="js/compare.js?v=20261220w"></script>
-<script src="donnees/histoires.js?v=20261220w"></script>
-<script src="js/explorer.js?v=20261220w"></script>
-<script src="js/guide.js?v=20261220w"></script>
+<script src="js/panneau.js?v=20261220x"></script>
+<script src="js/voyage.js?v=20261220x"></script>
+<script src="js/partage.js?v=20261220x"></script>
+<script src="js/compare.js?v=20261220x"></script>
+<script src="donnees/histoires.js?v=20261220x"></script>
+<script src="donnees/histoires-videos.js?v=20261220x"></script>
+<script src="js/explorer.js?v=20261220x"></script>
+<script src="js/guide.js?v=20261220x"></script>
 </body>
 </html>

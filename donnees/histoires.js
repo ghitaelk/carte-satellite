@@ -3,7 +3,7 @@
 // Option « satellite » : étape à regarder sur les photos satellite d'archive (2014 et après).
 window.HISTOIRES = [
   {
-    id: 'prophetes', titre: 'Sur les pas des prophètes', pays: 'SA', icone: '🕌',
+    id: 'prophetes', titre: 'Sur les pas des prophètes', pays: 'SA', icone: '🕌', chaine: 'Yacine',
     resume: 'Les 25 prophètes nommés dans le Coran, d\'Adam à Mohammed : où ils ont vécu, à quel peuple ils ont été envoyés et où la tradition place leur tombe.',
     source: 'D\'après la vidéo « TOUTE l\'histoire des prophètes en 51 minutes » de Yacine (YouTube), qui s\'appuie sur le Coran, Ibn Kathir et les historiens',
     lien: 'https://www.youtube.com/watch?v=SVxSPaomQB4',

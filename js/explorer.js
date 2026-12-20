@@ -16,7 +16,7 @@
     {i: '🗺️', n: 'Grand explorateur', d: 'Explorer 50 pays', ok: () => carnet.pays.length >= 50},
     {i: '🌍', n: 'Tour du monde', d: 'Explorer 100 pays', ok: () => carnet.pays.length >= 100},
     {i: '📖', n: 'Conteur', d: 'Terminer une histoire', ok: () => carnet.histoires.length >= 1},
-    {i: '📚', n: 'Historien', d: 'Terminer toutes les histoires', ok: () => window.HISTOIRES.every(h => carnet.histoires.includes(h.id))},
+    {i: '📚', n: 'Historien', d: 'Terminer 10 histoires', ok: () => carnet.histoires.length >= 10},
     {i: '🎯', n: 'Géographe', d: '8/10 ou plus à « Où sommes-nous ? »', ok: () => (carnet.quiz.ou || 0) >= 8},
     {i: '⏳', n: 'Maître du temps', d: '8/10 ou plus à « En quelle année ? »', ok: () => (carnet.quiz.quand || 0) >= 8}
   ];
@@ -105,11 +105,39 @@
 
   // ---------- Histoires ----------
   const recit = $('recit'); let histoire = null, etape = 0;
+  // Année de départ d'une histoire (pour le tri et les époques)
+  const anDe = h => { const e = h.etapes.find(x => x.date || x.annee != null); return !e ? -1e5 : e.date ? e.date[0] : e.annee; };
+  const EPOQUES = [[-1e4, 'Aux origines'], [-3000, 'Antiquité'], [500, 'Moyen Âge'], [1492, 'Temps modernes'], [1789, 'De la Révolution à 1914'], [1914, 'Les guerres mondiales'], [1946, 'Depuis 1946']];
+  const epoque = y => { let r = EPOQUES[0][1]; for (const [d, n] of EPOQUES) if (y >= d) r = n; return r; };
+  const sansAccent = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  let filtreH = 'toutes';
+  function remplirHistoires() {
+    const q = sansAccent($('dh-q').value.trim());
+    const l = window.HISTOIRES.filter(h => (filtreH === 'toutes' || (filtreH === 'faites' ? carnet.histoires.includes(h.id) : (h.chaine || '') === filtreH))
+      && (!q || sansAccent(h.titre + ' ' + h.resume + ' ' + h.etapes.map(e => e.titre).join(' ')).includes(q)))
+      .sort((a, b) => anDe(a) - anDe(b));
+    let ep = '';
+    $('dh-liste').innerHTML = l.map(h => {
+      const e = epoque(anDe(h)), tete = e !== ep ? `<h3 class="dh-ep">${esc(ep = e)}</h3>` : '';
+      return tete + `<button type="button" data-h="${esc(h.id)}" class="${carnet.histoires.includes(h.id) ? 'fait' : ''}">
+      <b>${h.icone} ${esc(h.titre)}</b><span>${esc(h.resume)}</span><span>${h.etapes.length} étapes${h.chaine ? ' · ▶ ' + esc(h.chaine) : ''}${carnet.histoires.includes(h.id) ? ' · ✔ terminée' : ''}</span></button>`;
+    }).join('') || '<p>Aucune histoire ne correspond.</p>';
+    $('dh-compte').textContent = `${l.length} histoire${l.length > 1 ? 's' : ''}`;
+  }
   function listeHistoires() {
-    $('dh-liste').innerHTML = window.HISTOIRES.map(h => `<button type="button" data-h="${esc(h.id)}" class="${carnet.histoires.includes(h.id) ? 'fait' : ''}">
-      <b>${h.icone} ${esc(h.titre)}</b><span>${esc(h.resume)}</span><span>${h.etapes.length} étapes${carnet.histoires.includes(h.id) ? ' · ✔ terminée' : ''}</span></button>`).join('');
+    const chaines = [...new Set(window.HISTOIRES.map(h => h.chaine).filter(Boolean))];
+    $('dh-filtres').innerHTML = [['toutes', 'Toutes'], ...chaines.map(c => [c, '▶ ' + c]), ['faites', '✔ Terminées']]
+      .map(([v, t]) => `<button type="button" data-f="${esc(v)}" aria-pressed="${v === filtreH}">${esc(t)}</button>`).join('');
+    remplirHistoires();
     $('d-histoires').showModal();
   }
+  $('dh-q').addEventListener('input', remplirHistoires);
+  $('dh-filtres').addEventListener('click', e => {
+    const b = e.target.closest('[data-f]'); if (!b) return;
+    filtreH = b.dataset.f;
+    $('dh-filtres').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    remplirHistoires();
+  });
   $('dh-liste').addEventListener('click', e => {
     const b = e.target.closest('[data-h]'); if (!b) return;
     $('d-histoires').close(); fermerQuiz();
