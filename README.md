@@ -1,10 +1,27 @@
-# Carte satellite du monde
+# Carte satellite du monde, dans l'espace et dans le temps
 
-Carte du monde en vue satellite, zoomable jusqu'au niveau de la rue, avec les pays (frontières, noms en français, capitales, fiche au clic) et une recherche de lieux.
+Carte du monde en vue satellite, zoomable jusqu'au niveau de la rue, avec une **frise du temps** : on zoome dans le temps comme on zoome sur la carte.
 
-- Imagerie satellite : Esri World Imagery
-- Données des pays : [Natural Earth](https://www.naturalearthdata.com/) (domaine public)
-- Recherche : OpenStreetMap Nominatim
+**En ligne : https://ghitaelk.github.io/carte-satellite/**
+
+## Ce qu'on peut faire
+- Zoomer partout sur la planète en vue satellite, chercher un lieu.
+- Voir les pays (frontières, noms en français, capitales, fiche au clic).
+- Voyager dans le temps avec la frise en bas : glisser pour avancer ou reculer, molette ou pincer pour zoomer (des millénaires jusqu'aux mois).
+- Taper une date ou une période : `1789`, `500 av. J.-C.`, `XVe siècle`, `années 1960`, `1914-1918`, `mars 2020`, `Moyen Âge`, `Renaissance`…
+  - Avant 2012 : frontières historiques (empires, royaumes, peuples) de la carte disponible la plus proche.
+  - Depuis 2014 : archives d'images satellite, pour voir un lieu changer.
+
+## Fichiers
+- `index.html` : la page
+- `js/carte.js` : carte, pays actuels, recherche de lieux
+- `js/temps.js` : frise du temps, cartes historiques, archives satellite
+- `donnees/pays.js` : pays actuels et capitales
+- `donnees/noms-historiques.js` : traductions françaises des noms historiques
+
+## Sources
+- Imagerie satellite et archives : Esri World Imagery et World Imagery Wayback
+- Pays actuels et capitales : [Natural Earth](https://www.naturalearthdata.com/) (domaine public)
+- Frontières historiques : [historical-basemaps](https://github.com/aourednik/historical-basemaps) d'André Ourednik (GPL-3.0), chargées depuis jsDelivr
+- Recherche de lieux : OpenStreetMap Nominatim
 - Bibliothèque de carte : [Leaflet](https://leafletjs.com/)
-
-Tout tient dans `index.html` : ouvrez-le dans un navigateur, ou consultez la version en ligne via GitHub Pages.
