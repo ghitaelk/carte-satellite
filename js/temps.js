@@ -542,6 +542,6 @@
   const allerJour = (y, m, d) => aller(versT(y, m - 1, d), 0.15);
   // placer(t, s) : sans animation (pour ouvrir un lien partagé) ; renvoie une promesse
   const placer = (t, s) => { stopAnim(); centre = t; span = s; borner(); dessiner(); return majCarte(); };
-  window.Temps = {chercher, lire, allerJour, choisirPhoto, photoA, placer, aller, versT, etat: () => ({centre, span, maintenant: MAINTENANT}), date: () => centre, wayback: () => WAYBACK};
+  window.Temps = {siecle, chercher, lire, allerJour, choisirPhoto, photoA, placer, aller, versT, etat: () => ({centre, span, maintenant: MAINTENANT}), date: () => centre, wayback: () => WAYBACK};
   taille(); majCarte();
 }

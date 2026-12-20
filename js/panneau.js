@@ -1,11 +1,11 @@
 // Fiche d'un pays dans un panneau : sur le côté (ordinateur) ou en tiroir qui monte du bas (téléphone).
-// Trois onglets : Infos, Journaux (fait divers du jour), Portraits (tenues traditionnelles et personnes réelles).
+// Trois onglets : « Ce qui s'est passé » (ce jour-là, cette année-là ou ce siècle-là, selon le zoom de la frise), Portraits, Infos (tenues traditionnelles et personnes réelles).
 // Les onglets Journaux et Portraits suivent la date de la frise.
 {
   const el = document.getElementById('panneau'), titre = document.getElementById('pn-titre');
   const corps = {infos: el.querySelector('[data-p="infos"]'), journaux: el.querySelector('[data-p="journaux"]'), portraits: el.querySelector('[data-p="portraits"]')};
   const onglets = [...el.querySelectorAll('.pn-onglets button')];
-  let courant = null, ongletActif = 'infos', derniereDate = null;
+  let courant = null, ongletActif = 'journaux', derniereCle = null;
 
   function montrerOnglet(nom) {
     ongletActif = nom;
@@ -25,7 +25,9 @@
   // Contenu qui dépend de la date : refait à chaque changement de date
   function remplirDate() {
     if (!courant) return;
-    derniereDate = window.Temps ? window.Temps.date() : null;
+    const per = window.Journaux && window.Temps ? window.Journaux.periode() : null;
+    derniereCle = per ? per.cle : null;
+    if (per) el.querySelector('[data-o="journaux"]').textContent = per.onglet;
     const {iso, nomPays} = courant, ici = courant;
     const jx = document.createElement('div'); jx.className = 'journaux';
     corps.journaux.replaceChildren(jx);
@@ -50,7 +52,7 @@
     el.hidden = false; el.classList.remove('replie');
     document.body.classList.add('avec-panneau');
     remplirDate();
-    montrerOnglet(o.onglet || ongletActif || 'infos');
+    montrerOnglet(o.onglet || ongletActif || 'journaux');
     if (window.Carte) window.Carte.ficheOuverte(o.iso || null);
   }
   function fermer(remplace) {
@@ -70,8 +72,7 @@
   // Appelé par la frise après chaque changement de date
   function majDate() {
     if (!courant || !window.Temps) return;
-    const d = window.Temps.date();
-    if (derniereDate !== null && Math.abs(d - derniereDate) < 1 / 730) return;   // même jour
+    if (window.Journaux && window.Journaux.periode().cle === derniereCle) return;   // même jour, même année ou même siècle
     remplirDate();
   }
   // Changement de carte historique : la fiche d'un État ancien n'a plus de sens, celle d'un pays actuel reste

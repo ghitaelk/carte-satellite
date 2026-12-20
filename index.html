@@ -190,11 +190,11 @@
 <aside id="panneau" class="pp" hidden aria-labelledby="pn-titre">
   <div class="pn-tete"><span class="pn-poignee" aria-hidden="true"></span><h2 id="pn-titre"></h2><button type="button" id="pn-fermer" aria-label="Fermer la fiche">×</button></div>
   <div class="pn-onglets" role="tablist">
-    <button type="button" role="tab" data-o="infos" aria-selected="true">Infos</button>
-    <button type="button" role="tab" data-o="journaux" aria-selected="false" tabindex="-1">Journaux</button>
+    <button type="button" role="tab" data-o="journaux" aria-selected="true">Ce jour-là</button>
     <button type="button" role="tab" data-o="portraits" aria-selected="false" tabindex="-1">Portraits</button>
+    <button type="button" role="tab" data-o="infos" aria-selected="false" tabindex="-1">Infos</button>
   </div>
-  <div class="pn-corps"><div data-p="infos" role="tabpanel"></div><div data-p="journaux" role="tabpanel" hidden></div><div data-p="portraits" role="tabpanel" hidden></div></div>
+  <div class="pn-corps"><div data-p="infos" role="tabpanel" hidden></div><div data-p="journaux" role="tabpanel"></div><div data-p="portraits" role="tabpanel" hidden></div></div>
 </aside>
 
 <section id="temps" aria-label="Frise du temps">
@@ -264,21 +264,21 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <!-- Pays actuels et capitales : Natural Earth (domaine public) -->
-<script src="donnees/pays.js?v=20261220r"></script>
-<script src="donnees/noms-historiques.js?v=20261220r"></script>
-<script src="js/carte.js?v=20261220r"></script>
-<script src="js/temps.js?v=20261220r"></script>
+<script src="donnees/pays.js?v=20261220s"></script>
+<script src="donnees/noms-historiques.js?v=20261220s"></script>
+<script src="js/carte.js?v=20261220s"></script>
+<script src="js/temps.js?v=20261220s"></script>
 <!-- Portraits (Wikidata / Wikimedia Commons), données chargées à la demande -->
-<script src="donnees/noms-commons.js?v=20261220r"></script>
-<script src="js/portraits.js?v=20261220r"></script>
+<script src="donnees/noms-commons.js?v=20261220s"></script>
+<script src="js/portraits.js?v=20261220s"></script>
 <!-- Faits divers et journaux du jour (Gallica) -->
-<script src="donnees/faits-divers.js?v=20261220r"></script>
-<script src="js/journaux.js?v=20261220r"></script>
+<script src="donnees/faits-divers.js?v=20261220s"></script>
+<script src="js/journaux.js?v=20261220s"></script>
 <!-- Je voyage : vidéo satellite entre deux dates -->
-<script src="js/panneau.js?v=20261220r"></script>
-<script src="js/voyage.js?v=20261220r"></script>
-<script src="js/partage.js?v=20261220r"></script>
-<script src="js/compare.js?v=20261220r"></script>
-<script src="js/guide.js?v=20261220r"></script>
+<script src="js/panneau.js?v=20261220s"></script>
+<script src="js/voyage.js?v=20261220s"></script>
+<script src="js/partage.js?v=20261220s"></script>
+<script src="js/compare.js?v=20261220s"></script>
+<script src="js/guide.js?v=20261220s"></script>
 </body>
 </html>

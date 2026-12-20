@@ -44,7 +44,7 @@
   const scripts = new Map();
   const chargerScript = src => {
     if (!scripts.has(src)) scripts.set(src, new Promise(ok => {
-      const s = document.createElement('script'); s.src = src + '?v=20261220r';
+      const s = document.createElement('script'); s.src = src + '?v=20261220s';
       s.onload = () => ok(true); s.onerror = () => { scripts.delete(src); ok(false); };
       document.head.appendChild(s);
     }));
@@ -89,7 +89,7 @@
       : e.q ? `https://www.wikidata.org/wiki/${e.q}` : `https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(e.titre)}`;
     const pop = e.main ? '' : ` · <span title="Nombre de Wikipédias qui en parlent">${e.pop} langues</span>`;
     return `<article class="jx" data-cle="${esc(e.cle)}">
-      <div class="jx-d">${esc(texte(e.j))}${e.lieu ? ' · ' + esc(e.lieu) : ''} <span>(${esc(ecart(choix, e.j))})</span>${pop}</div>
+      <div class="jx-d">${esc(texte(e.j))}${e.lieu ? ' · ' + esc(e.lieu) : ''} ${choix ? ` <span>(${esc(ecart(choix, e.j))})</span>` : ''}${pop}</div>
       <h4>${esc(e.titre.charAt(0).toUpperCase() + e.titre.slice(1))}</h4>
       <div class="jx-img"></div>
       <p class="jx-r">${esc(e.desc || '')}</p>
@@ -109,18 +109,56 @@
     });
   }
 
+  // Échelle de la frise : un jour, une année ou un siècle, selon le zoom dans le temps
+  function periode() {
+    const t = window.Temps.date(), s = window.Temps.etat().span;
+    if (s <= 2) { const j = versJour(t); return {mode: 'jour', cle: cleDe(j), j, onglet: 'Ce jour-là', titre: texte(j)}; }
+    const y = Math.floor(t);
+    if (s <= 40) { const an = y < 1 ? `${1 - y} av. J.-C.` : String(y); return {mode: 'annee', cle: 'a' + y, de: y, a: y + 1, onglet: 'En ' + an, titre: 'En ' + an, centre: y + 0.5, span: 16}; }
+    const de = Math.floor((y - 1) / 100) * 100 + 1, nom = window.Temps.siecle(de);
+    return {mode: 'siecle', cle: 's' + de, de, a: de + 100, onglet: 'Au ' + nom, titre: 'Au ' + nom, centre: de + 50, span: 160};
+  }
+
+  // Une année ou un siècle : les événements les plus connus de la période
+  function remplirPeriode(bloc, iso, apres, p, d, m) {
+    const dans = k => { const y = lire(k).y; return y >= p.de && y < p.a; };
+    const top = (l, n) => l.sort((a, b) => b.pop - a.pop).slice(0, n);
+    const ici = top(d.jours.filter(dans).flatMap(k => d.parJour.get(k)), p.mode === 'annee' ? 8 : 10);
+    let html = `<div class="jx-h">Ce qui s'est passé · ${esc(p.titre)}</div>`;
+    if (!ici.length) html += `<p class="jx-note">Aucun événement connu dans ce pays ${p.mode === 'annee' ? 'cette année-là' : 'pendant ce siècle'}.</p>`;
+    html += ici.map(e => article(e, null)).join('');
+    const ailleurs = ici.length >= 3 ? [] : top([...m.values()].filter(e => e.j.y >= p.de && e.j.y < p.a && !ici.some(i => i.cle === e.cle && i.titre === e.titre)), 5 - ici.length);
+    if (ailleurs.length) html += `<div class="jx-s">Ailleurs dans le monde</div>` + ailleurs.map(e => article(e, null)).join('');
+    // Période d'avant / d'après qui a des événements dans ce pays
+    const yAvant = [...d.jours].reverse().map(k => lire(k).y).find(y => y < p.de), yApres = d.jours.map(k => lire(k).y).find(y => y >= p.a);
+    const unite = p.mode === 'annee' ? 'Année' : 'Siècle';
+    html += `<div class="jx-nav"><button type="button" data-y="${yAvant ?? ''}" ${yAvant != null ? '' : 'disabled'}>◀ ${unite} précédent${p.mode === 'annee' ? 'e' : ''}</button>
+      <button type="button" data-y="${yApres ?? ''}" ${yApres != null ? '' : 'disabled'}>${unite} suivant${p.mode === 'annee' ? 'e' : ''} ▶</button></div>`;
+    html += '<p class="pt-src">Événements de Wikidata et Wikipédia, du plus connu au moins connu (nombre de Wikipédias qui en parlent).</p>';
+    bloc.innerHTML = html;
+    [...ici, ...ailleurs].forEach(e => enrichir(bloc, e));
+    bloc.querySelectorAll('.jx-nav button').forEach(b => b.onclick = ev => {
+      ev.stopPropagation();
+      const y = +b.dataset.y, c = p.mode === 'annee' ? y + 0.5 : Math.floor((y - 1) / 100) * 100 + 51;
+      const O = window.Carte.options, n = ++O.garderFiche;
+      window.Temps.aller(c, p.span).finally(() => { if (n !== O.garderFiche) return; O.garderFiche = 0; if (apres) apres(); });
+    });
+  }
+
   // apres : appelé quand la frise a fini d'aller à la date d'un autre fait (pour mettre à jour la fiche)
   function remplir(bloc, iso, apres) {
     if (!window.Temps) { bloc.remove(); return; }
+    const p = periode();
     let choix = versJour(window.Temps.date());
-    bloc.innerHTML = `<div class="jx-h">Dans les journaux · ${esc(texte(choix))}</div><p class="pt-msg">Recherche des événements du jour…</p>`;
+    bloc.innerHTML = `<div class="jx-h">Ce qui s'est passé · ${esc(p.titre)}</div><p class="pt-msg">Recherche des événements…</p>`;
     Promise.all([evenements(iso), evMonde()]).then(([d, m]) => {
       if (!bloc.isConnected) return;
+      if (p.mode !== 'jour') return remplirPeriode(bloc, iso, apres, p, d, m);
       const rendu = () => {
         const cle = cleDe(choix), duJour = d.parJour.get(cle) || [];
         // Jours avec un événement, avant et après la date choisie
         const apresJ = d.jours.find(k => cmp(lire(k), choix) > 0), avantJ = [...d.jours].reverse().find(k => cmp(lire(k), choix) < 0);
-        let html = `<div class="jx-h">Dans les journaux · ${esc(texte(choix))}</div>`;
+        let html = `<div class="jx-h">Ce qui s'est passé · ${esc(texte(choix))}</div>`;
         const montres = [];
         if (duJour.length) {
           html += article(duJour[0], choix); montres.push(duJour[0]);
@@ -180,5 +218,5 @@
     if (!await surprise()) window.Carte.annoncer('Les événements ne sont pas encore disponibles.');
   });
 
-  window.Journaux = {remplir, versJour, texte, surprise};
+  window.Journaux = {periode, remplir, versJour, texte, surprise};
 }
