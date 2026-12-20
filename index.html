@@ -34,6 +34,29 @@
   .pp button{margin-top:8px;padding:6px 10px;border:0;border-radius:6px;background:#1a73e8;color:#fff;cursor:pointer}
   .pp a{display:inline-block;margin-top:8px;color:#1a73e8}
 
+  .jx-img img{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:8px;margin:6px 0}
+  .jx-r{display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
+  .jx-aussi,.jx-note{font-size:12px;color:#555;margin:6px 0}
+  .jx-s{font-weight:600;font-size:13px;color:#1a73e8;margin:12px 0 4px}
+  .gd-anneau{position:fixed;z-index:2000;pointer-events:none;box-shadow:0 0 0 3px #ffd400,0 0 0 9999px rgba(0,0,0,.35);transition:all .3s}
+  .gd-bulle{position:fixed;z-index:2001;width:min(320px,calc(100% - 20px));background:#fff;color:#1a1a1a;border-radius:14px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.45);font-size:14px}
+  .gd-bulle::after{content:"";position:absolute;left:calc(var(--fx) - 9px);width:18px;height:18px;background:#fff;transform:rotate(45deg)}
+  .gd-bulle[data-fleche="haut"]::after{top:-8px}.gd-bulle[data-fleche="bas"]::after{bottom:-8px}
+  .gd-bulle h3{margin:2px 0 6px;font-size:17px}.gd-bulle p{margin:0 0 12px;line-height:1.4;color:#333}
+  .gd-n{font-size:12px;color:#1a73e8;font-weight:600}
+  .gd-b{display:flex;justify-content:flex-end;gap:8px}
+  .gd-b button{border:0;border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer}
+  .gd-passer{background:#eef1f5;color:#333}.gd-ok{background:#1a73e8;color:#fff;font-weight:600}
+  #cmp{position:absolute;z-index:1150;top:64px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:flex-start;background:rgba(17,21,28,.92);color:#fff;padding:8px 10px;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.45);font-size:13px;max-width:calc(100% - 20px)}
+  #cmp[hidden]{display:none}
+  #cmp label{display:flex;flex-direction:column;gap:3px;min-width:0}#cmp label span{font-weight:600;color:#ffd400}
+  #cmp select{font-size:15px;padding:5px 6px;border-radius:8px;border:1px solid #2f3848;background:#1b212b;color:#fff;max-width:44vw}
+  #cmp small{color:#c9d1dc;font-size:12px}
+  #cmp-fermer{border:0;background:#2b3442;color:#fff;border-radius:50%;width:32px;height:32px;font-size:20px;cursor:pointer}
+  #cmp-ligne{position:absolute;z-index:450;top:0;bottom:0;width:4px;margin-left:-2px;background:#ffd400;box-shadow:0 0 6px rgba(0,0,0,.6);cursor:ew-resize}
+  #cmp-ligne[hidden]{display:none}
+  .cmp-poignee{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:#ffd400;color:#11151c;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.5);touch-action:none}
+  #cmp-ligne:focus-visible{outline:3px solid #4fa3ff}
   /* ---------- Panneau de fiche ---------- */
   #panneau{position:absolute;z-index:1100;top:64px;right:10px;bottom:calc(var(--th) + 10px);width:min(400px,calc(100% - 20px));background:#fff;border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden;font-size:14px}
   #panneau[hidden]{display:none}
@@ -51,7 +74,7 @@
   .pn-vide{color:#666;font-size:13px}
   .pt-sans{aspect-ratio:3/4;border-radius:8px;background:#eceff3;color:#888;font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center}
   @media (max-width:700px){
-    #panneau{top:auto;left:0;right:0;bottom:0;width:auto;height:64vh;border-radius:16px 16px 0 0;z-index:1500;transition:height .25s}
+    #panneau{top:auto;left:0;right:0;bottom:var(--th);width:auto;height:min(64vh,calc(100% - var(--th) - 70px));border-radius:16px 16px 0 0;z-index:1500;transition:height .25s;box-shadow:0 -4px 20px rgba(0,0,0,.4)}
     #panneau.replie{height:64px}
     #panneau.replie .pn-onglets,#panneau.replie .pn-corps{display:none}
     .pn-tete{padding-top:18px;cursor:pointer}
@@ -130,6 +153,10 @@
   #t-moins,#t-plus{font-size:18px!important}
   #t-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
   #t-chips button{flex:none;min-height:30px;font-size:13px;border-radius:15px;padding:0 10px}
+  #t-options{display:flex;flex-direction:column;gap:8px}#t-options #t-form{flex:none;max-width:none}#t-options[hidden]{display:none}
+  .t-actions{display:flex;gap:6px;flex-wrap:wrap}
+  #t-opts[aria-expanded="true"]{background:#2b3442}
+  @media(max-width:600px){.t-ordi{display:none}#t-surprise span{display:none}#t-date{width:auto!important;flex:1;white-space:nowrap}#t-date span{display:none}#t-info{display:none}#photo{font-size:12px;padding:4px 8px}#photo small{display:none}.t-zoom{margin-left:0}}
   .t-cadre{position:relative}
   #t-frise{display:block;width:100%;height:96px;cursor:grab;touch-action:none;border-radius:6px;background:#0b0e13}
   #t-frise:active{cursor:grabbing}
@@ -143,13 +170,18 @@
 </style>
 </head>
 <body>
-<div id="map"></div>
+<div id="map"><div id="cmp-ligne" hidden role="slider" tabindex="0" aria-label="Séparation avant / après" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><div class="cmp-poignee" aria-hidden="true">⟷</div></div></div>
 <form id="bar">
   <input id="q" type="search" placeholder="Rechercher un lieu (ex : Tour Eiffel, Marrakech…)" autocomplete="off" aria-label="Rechercher un lieu">
   <button type="submit">Aller</button>
   <button type="button" id="partager" title="Copier le lien de cette vue (lieu, zoom, date)" aria-label="Partager"><span aria-hidden="true">🔗</span><span class="txt"> Partager</span></button>
 </form>
 <div id="toast" role="status" hidden></div>
+<div id="cmp" hidden role="group" aria-label="Comparer deux dates">
+  <label><span>Avant</span><select id="cmp-avant"></select><small id="cmp-date-a"></small></label>
+  <label><span>Après</span><select id="cmp-apres"></select><small id="cmp-date-b"></small></label>
+  <button type="button" id="cmp-fermer" aria-label="Fermer la comparaison">×</button>
+</div>
 <div id="results"></div>
 <div id="photo" hidden aria-live="polite"></div>
 <div id="info">Zoom : <span id="z">3</span></div>
@@ -167,21 +199,22 @@
 <section id="temps" aria-label="Frise du temps">
   <div class="t-haut">
     <div id="t-date" aria-live="polite"><b>Aujourd'hui</b></div>
-    <form id="t-form">
+    <div class="t-zoom">
+      <button type="button" id="t-moins" class="t-ordi" title="Dézoomer dans le temps" aria-label="Dézoomer dans le temps">−</button>
+      <button type="button" id="t-plus" class="t-ordi" title="Zoomer dans le temps" aria-label="Zoomer dans le temps">+</button>
+      <button type="button" id="t-surprise" title="Un lieu et un fait divers au hasard">🎲 <span>Surprends-moi</span></button>
+      <button type="button" id="t-opts" aria-expanded="false" aria-controls="t-options">Plus d'options</button>
+      <button type="button" id="t-bascule" aria-expanded="true">Masquer</button>
+    </div>
+  </div>
+  <div id="t-options" hidden>
+      <form id="t-form">
       <input id="t-q" type="search" list="t-liste" autocomplete="off" aria-label="Aller à une date ou une période"
              placeholder="Année, siècle, période… (1789, XVe siècle, Moyen Âge)">
       <datalist id="t-liste"></datalist>
       <button type="submit">Aller</button>
     </form>
-    <div class="t-zoom">
-      <button type="button" id="t-moins" title="Dézoomer dans le temps" aria-label="Dézoomer dans le temps">−</button>
-      <button type="button" id="t-plus" title="Zoomer dans le temps" aria-label="Zoomer dans le temps">+</button>
-      <button type="button" id="t-voyage" title="Créer une vidéo satellite de la vue actuelle entre deux dates">Je voyage</button>
-      <button type="button" id="t-auj">Aujourd'hui</button>
-      <button type="button" id="t-bascule" aria-expanded="true">Masquer</button>
-    </div>
-  </div>
-  <form id="t-precis" aria-label="Choisir une date précise">
+    <form id="t-precis" aria-label="Choisir une date précise">
     <span>Date précise :</span>
     <select id="t-jour" aria-label="Jour"></select>
     <select id="t-mois" aria-label="Mois"></select>
@@ -189,7 +222,14 @@
     <select id="t-ere" aria-label="Ère"><option value="ap">apr. J.-C.</option><option value="av">av. J.-C.</option></select>
     <button type="submit">Aller à cette date</button>
   </form>
-  <div id="t-chips" aria-label="Périodes"></div>
+    <div id="t-chips" aria-label="Périodes"></div>
+    <div class="t-actions">
+      <button type="button" id="t-auj">Aujourd'hui</button>
+      <button type="button" id="t-voyage" title="Créer une vidéo satellite de la vue actuelle entre deux dates">🎬 Je voyage</button>
+      <button type="button" id="t-guide">❓ Guide</button>
+      <button type="button" id="t-compare" title="Comparer deux dates sur le même endroit">↔ Avant / après</button>
+    </div>
+  </div>
   <div class="t-cadre">
     <canvas id="t-frise" tabindex="0" aria-label="Frise du temps : glisser pour voyager, molette ou pincer pour zoomer, double-clic pour zoomer sur une date"></canvas>
     <div class="t-aiguille"></div>
@@ -223,19 +263,21 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <!-- Pays actuels et capitales : Natural Earth (domaine public) -->
-<script src="donnees/pays.js?v=20261220i"></script>
-<script src="donnees/noms-historiques.js?v=20261220i"></script>
-<script src="js/carte.js?v=20261220i"></script>
-<script src="js/temps.js?v=20261220i"></script>
+<script src="donnees/pays.js?v=20261220k"></script>
+<script src="donnees/noms-historiques.js?v=20261220k"></script>
+<script src="js/carte.js?v=20261220k"></script>
+<script src="js/temps.js?v=20261220k"></script>
 <!-- Portraits (Wikidata / Wikimedia Commons), données chargées à la demande -->
-<script src="donnees/noms-commons.js?v=20261220i"></script>
-<script src="js/portraits.js?v=20261220i"></script>
+<script src="donnees/noms-commons.js?v=20261220k"></script>
+<script src="js/portraits.js?v=20261220k"></script>
 <!-- Faits divers et journaux du jour (Gallica) -->
-<script src="donnees/faits-divers.js?v=20261220i"></script>
-<script src="js/journaux.js?v=20261220i"></script>
+<script src="donnees/faits-divers.js?v=20261220k"></script>
+<script src="js/journaux.js?v=20261220k"></script>
 <!-- Je voyage : vidéo satellite entre deux dates -->
-<script src="js/panneau.js?v=20261220i"></script>
-<script src="js/voyage.js?v=20261220i"></script>
-<script src="js/partage.js?v=20261220i"></script>
+<script src="js/panneau.js?v=20261220k"></script>
+<script src="js/voyage.js?v=20261220k"></script>
+<script src="js/partage.js?v=20261220k"></script>
+<script src="js/compare.js?v=20261220k"></script>
+<script src="js/guide.js?v=20261220k"></script>
 </body>
 </html>

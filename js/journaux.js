@@ -32,44 +32,145 @@
       .map(([titre, ark]) => `<a href="https://gallica.bnf.fr/ark:/12148/${ark}/date${code(j)}" target="_blank" rel="noopener">${esc(titre)}</a>`);
   }
 
-  // apres : appelé quand la frise a fini d'aller à la date d'un autre fait divers (pour mettre à jour la fiche)
-  function remplir(bloc, iso, apres) {
-    const liste = window.FAITS_DIVERS?.[iso];
-    if (!liste || !window.Temps) { bloc.remove(); return; }
-    let choix = versJour(window.Temps.date());
-    // Fait divers le plus proche de la date choisie
-    const faits = liste.map(f => ({f, j: lire(f[0])}));
-    let i = 0, best = Infinity;
-    faits.forEach((x, k) => { const e = Math.abs(jours(x.j) - jours(choix)); if (e < best) { best = e; i = k; } });
+  // ---------- Données : événements du jour (Wikidata, par pays) + faits divers choisis à la main ----------
+  const scripts = new Map();
+  const chargerScript = src => {
+    if (!scripts.has(src)) scripts.set(src, new Promise(ok => {
+      const s = document.createElement('script'); s.src = src + '?v=20261220k';
+      s.onload = () => ok(true); s.onerror = () => { scripts.delete(src); ok(false); };
+      document.head.appendChild(s);
+    }));
+    return scripts.get(src);
+  };
+  // Un événement : {j: {y,m,d}, cle: 'AAAA-MM-JJ', titre, desc, pop, article, image, lat, lng, lieu, main (choisi à la main)}
+  const versEv = e => ({j: lire(e[0]), cle: e[0], q: e[1], titre: e[2], desc: e[3], pop: e[4], article: e[5], image: e[6], lat: e[7], lng: e[8], iso: e[9]});
+  const cache = new Map();
+  function evenements(iso) {
+    if (!cache.has(iso)) cache.set(iso, chargerScript(`donnees/evenements/${iso}.js`).then(() => {
+      const auto = (window.EVENEMENTS?.[iso] || []).map(versEv);
+      const main = (window.FAITS_DIVERS?.[iso] || []).map(([d, lieu, titre, resume]) =>
+        ({j: lire(d), cle: d, titre, desc: resume, pop: 1e6, lieu, main: true, article: ''}));
+      // Un fait divers choisi à la main remplace l'événement automatique du même jour qui porte le même nom
+      const tout = [...main, ...auto.filter(a => !main.some(m => m.cle === a.cle && m.titre.toLowerCase().includes(a.titre.toLowerCase().slice(0, 12))))];
+      const parJour = new Map();
+      tout.forEach(e => { if (!parJour.has(e.cle)) parJour.set(e.cle, []); parJour.get(e.cle).push(e); });
+      parJour.forEach(l => l.sort((a, b) => b.pop - a.pop));
+      return {parJour, jours: [...parJour.keys()].sort((a, b) => cmp(lire(a), lire(b)))};
+    }));
+    return cache.get(iso);
+  }
+  const cmp = (a, b) => a.y - b.y || a.m - b.m || a.d - b.d;
+  const cleDe = j => `${j.y < 0 ? '-' : ''}${String(Math.abs(j.y)).padStart(4, '0')}-${String(j.m).padStart(2, '0')}-${String(j.d).padStart(2, '0')}`;
+  let monde = null;
+  const evMonde = () => monde ||= chargerScript('donnees/evenements/monde.js').then(() => {
+    const m = new Map(); (window.EVENEMENTS_MONDE || []).forEach(e => m.set(e[0], versEv(e))); return m;
+  });
 
-    const rendu = () => {
-      const {f: [, lieu, titre, resume], j} = faits[i];
-      const duJour = liensJournaux(iso, choix);
-      const presse = liensJournaux(iso, lendemain(j));
-      bloc.innerHTML = `<div class="jx-h">Dans les journaux · ${esc(texte(choix))}</div>
-        <article class="jx">
-          <div class="jx-d">${esc(texte(j))} · ${esc(lieu)} <span>(${esc(ecart(choix, j))})</span></div>
-          <h4>${esc(titre)}</h4>
-          <p>${esc(resume)}</p>
-          ${presse.length ? `<div class="jx-l">La presse du lendemain : ${presse.join(' · ')}</div>` : ''}
-          <a class="jx-w" href="https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(titre)}" target="_blank" rel="noopener">En savoir plus</a>
-        </article>
-        <div class="jx-nav"><button type="button" data-d="-1" ${i ? '' : 'disabled'}>◀ Précédent</button>
-          <button type="button" data-d="1" ${i < faits.length - 1 ? '' : 'disabled'}>Suivant ▶</button></div>
-        ${duJour.length ? `<div class="jx-l">Les journaux du ${esc(texte(choix))} sur Gallica : ${duJour.join(' · ')}</div>` : ''}`;
-      // Précédent / Suivant : la frise va à la date de ce fait divers, la fiche reste ouverte
-      bloc.querySelectorAll('.jx-nav button').forEach(b => b.onclick = ev => {
-        ev.stopPropagation(); // le bouton est remplacé : sans ça, Leaflet croit à un clic sur la carte et ferme la fiche
-        i += +b.dataset.d; choix = faits[i].j; rendu();
-        const O = window.Carte.options, n = ++O.garderFiche;
-        window.Temps.allerJour(choix.y, choix.m, choix.d).finally(() => {
-          if (n !== O.garderFiche) return; // un autre clic a pris le relais
-          O.garderFiche = 0; if (apres) apres();
-        });
-      });
-    };
-    rendu();
+  // Résumé Wikipédia (en français) : premières phrases et image
+  const resumes = new Map();
+  function resume(article) {
+    if (!article) return Promise.resolve(null);
+    if (!resumes.has(article)) resumes.set(article, fetch('https://fr.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(article.replace(/ /g, '_')),
+      {signal: AbortSignal.timeout(10000)}).then(r => r.ok ? r.json() : null).catch(() => { resumes.delete(article); return null; }));
+    return resumes.get(article);
+  }
+  const imageCommons = f => 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(f) + '?width=330';
+
+  function article(e, choix, apres) {
+    const lien = e.article ? `https://fr.wikipedia.org/wiki/${encodeURIComponent(e.article.replace(/ /g, '_'))}`
+      : e.q ? `https://www.wikidata.org/wiki/${e.q}` : `https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(e.titre)}`;
+    const pop = e.main ? '' : ` · <span title="Nombre de Wikipédias qui en parlent">${e.pop} langues</span>`;
+    return `<article class="jx" data-cle="${esc(e.cle)}">
+      <div class="jx-d">${esc(texte(e.j))}${e.lieu ? ' · ' + esc(e.lieu) : ''} <span>(${esc(ecart(choix, e.j))})</span>${pop}</div>
+      <h4>${esc(e.titre.charAt(0).toUpperCase() + e.titre.slice(1))}</h4>
+      <div class="jx-img"></div>
+      <p class="jx-r">${esc(e.desc || '')}</p>
+      <a class="jx-w" href="${lien}" target="_blank" rel="noopener">${e.article ? 'Lire sur Wikipédia' : 'En savoir plus'}</a>
+    </article>`;
+  }
+  // Complète un article avec le résumé Wikipédia (et son image)
+  function enrichir(bloc, e) {
+    const a = bloc.querySelector(`article[data-cle="${CSS.escape(e.cle)}"]`); if (!a) return;
+    const montrerImage = src => { a.querySelector('.jx-img').innerHTML = `<img src="${esc(src)}" alt="" loading="lazy">`;
+      a.querySelector('.jx-img img').onerror = function () { this.remove(); }; };
+    resume(e.article).then(r => {
+      if (!a.isConnected) return;
+      if (r && r.extract && !e.main) a.querySelector('.jx-r').textContent = r.extract;
+      const src = r?.thumbnail?.source || (e.image ? imageCommons(e.image) : '');
+      if (src) montrerImage(src);
+    });
   }
 
-  window.Journaux = {remplir, versJour, texte};
+  // apres : appelé quand la frise a fini d'aller à la date d'un autre fait (pour mettre à jour la fiche)
+  function remplir(bloc, iso, apres) {
+    if (!window.Temps) { bloc.remove(); return; }
+    let choix = versJour(window.Temps.date());
+    bloc.innerHTML = `<div class="jx-h">Dans les journaux · ${esc(texte(choix))}</div><p class="pt-msg">Recherche des événements du jour…</p>`;
+    Promise.all([evenements(iso), evMonde()]).then(([d, m]) => {
+      if (!bloc.isConnected) return;
+      const rendu = () => {
+        const cle = cleDe(choix), duJour = d.parJour.get(cle) || [];
+        // Jours avec un événement, avant et après la date choisie
+        const apresJ = d.jours.find(k => cmp(lire(k), choix) > 0), avantJ = [...d.jours].reverse().find(k => cmp(lire(k), choix) < 0);
+        let html = `<div class="jx-h">Dans les journaux · ${esc(texte(choix))}</div>`;
+        const montres = [];
+        if (duJour.length) {
+          html += article(duJour[0], choix); montres.push(duJour[0]);
+          if (duJour.length > 1) html += `<div class="jx-aussi">Aussi ce jour-là : ${duJour.slice(1).map(e => esc(e.titre)).join(' · ')}</div>`;
+        } else {
+          // Rien ce jour-là dans ce pays : le plus proche dans le temps, et ce qui se passait ailleurs
+          const proche = [apresJ, avantJ].filter(Boolean).map(k => d.parJour.get(k)[0])
+            .sort((a, b) => Math.abs(jours(a.j) - jours(choix)) - Math.abs(jours(b.j) - jours(choix)))[0];
+          html += `<p class="jx-note">Aucun événement connu ce jour-là dans ce pays.${proche ? ' Le plus proche :' : ''}</p>`;
+          if (proche) { html += article(proche, choix); montres.push(proche); }
+          const mo = m.get(cle);
+          if (mo) { html += `<div class="jx-s">Ailleurs dans le monde ce jour-là</div>` + article(mo, choix); montres.push(mo); }
+        }
+        html += `<div class="jx-nav"><button type="button" data-k="${esc(avantJ || '')}" ${avantJ ? '' : 'disabled'}>◀ Précédent</button>
+          <button type="button" data-k="${esc(apresJ || '')}" ${apresJ ? '' : 'disabled'}>Suivant ▶</button></div>`;
+        const presse = liensJournaux(iso, lendemain(choix)), duJourG = liensJournaux(iso, choix);
+        if (duJourG.length) html += `<div class="jx-l">Les journaux du ${esc(texte(choix))} sur Gallica : ${duJourG.join(' · ')}</div>`;
+        if (presse.length) html += `<div class="jx-l">La presse du lendemain : ${presse.join(' · ')}</div>`;
+        html += '<p class="pt-src">Événements de Wikidata et Wikipédia, du plus connu au moins connu (nombre de Wikipédias qui en parlent).</p>';
+        bloc.innerHTML = html;
+        montres.forEach(e => enrichir(bloc, e));
+        // Précédent / Suivant : la frise va au jour d'avant ou d'après qui a un événement ; la fiche reste ouverte
+        bloc.querySelectorAll('.jx-nav button').forEach(b => b.onclick = ev => {
+          ev.stopPropagation();   // le bouton est remplacé : sans ça, un clic « traverse » vers la carte
+          choix = lire(b.dataset.k); rendu();
+          const O = window.Carte.options, n = ++O.garderFiche;
+          window.Temps.allerJour(choix.y, choix.m, choix.d).finally(() => {
+            if (n !== O.garderFiche) return;   // un autre clic a pris le relais
+            O.garderFiche = 0; if (apres) apres();
+          });
+        });
+      };
+      rendu();
+    });
+  }
+
+  // ---------- Surprends-moi : un événement célèbre au hasard, son lieu et sa date ----------
+  async function surprise() {
+    const m = await evMonde();
+    const l = [...m.values()].filter(e => e.lat != null && e.pop >= 8 && e.iso);
+    if (!l.length) return false;
+    const e = l[Math.floor(Math.random() * l.length)];
+    const map = window.Carte.map;
+    map.flyTo([e.lat, e.lng], 11, {duration: 2});
+    const O = window.Carte.options; O.garderFiche++;
+    try {
+      await window.Temps.allerJour(e.j.y, e.j.m, e.j.d);
+      window.Carte.ouvrirPays(e.iso);
+      if (window.Panneau) window.Panneau.onglet('journaux');
+    } finally { O.garderFiche--; }
+    window.Carte.annoncer(e.titre);
+    return true;
+  }
+
+  document.getElementById('t-surprise').addEventListener('click', async () => {
+    window.Carte.annoncer('🎲 Je cherche un événement au hasard…');
+    if (!await surprise()) window.Carte.annoncer('Les événements ne sont pas encore disponibles.');
+  });
+
+  window.Journaux = {remplir, versJour, texte, surprise};
 }

@@ -13,7 +13,7 @@
   const roads = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {...T, zIndex:10, minZoom:14});
 
   const map = L.map('map', {center:[30,10], zoom:3, minZoom:2, maxZoom:22, layers:[clarity, labels, roads],
-    worldCopyJump:true, zoomSnap:0.5, wheelPxPerZoomLevel:90});
+    worldCopyJump:true, keyboard:false, zoomSnap:0.5, wheelPxPerZoomLevel:90});
   L.control.scale({imperial:false}).addTo(map);
   // Si une tuile « haute netteté » manque, on prend l'imagerie standard (une seule fois)
   clarity.on('tileerror', e => { if (e.tile.src.includes('clarity.maptiles')) e.tile.src = e.tile.src.replace('clarity.maptiles.arcgis.com','server.arcgisonline.com'); });
@@ -54,10 +54,57 @@
       layer.on({
         mouseover(){ if (layer !== selected) layer.setStyle({fillOpacity:0.15, weight:2.5}); },
         mouseout(){ if (layer !== selected) layer.setStyle(base); },
-        click(){ select(layer); }
+        click(e){ cliquer(layer, e.latlng, () => select(layer), () => isoOuvert === f.properties.iso); }
       });
     }
   });
+
+  // ---------- Clic : on zoome d'un cran (pays → ville → quartier → rue) ----------
+  const toast = document.getElementById('toast');
+  function annoncer(txt) {
+    toast.textContent = txt; toast.hidden = false;
+    clearTimeout(annoncer.m); annoncer.m = setTimeout(() => toast.hidden = true, 2200);
+  }
+  // Marge pour que le panneau ne cache pas l'endroit visé
+  function marges() {
+    const pn = document.getElementById('panneau');
+    if (!pn || pn.hidden) return {paddingTopLeft: [20, 70], paddingBottomRight: [20, 20]};
+    return innerWidth <= 700 ? {paddingTopLeft: [20, 70], paddingBottomRight: [20, pn.offsetHeight + 20]}
+                             : {paddingTopLeft: [20, 70], paddingBottomRight: [pn.offsetWidth + 30, 20]};
+  }
+  // Niveaux : jusqu'à quel zoom on est « à l'échelle » de ce niveau, niveau Nominatim, zoom visé au plus
+  const NIVEAUX = [{jusque: 9, nom: 10, z: 12, quoi: 'ville'}, {jusque: 13, nom: 14, z: 15, quoi: 'quartier'}, {jusque: 16.5, nom: 17, z: 18.5, quoi: 'rue'}];
+  let enCours = 0;
+  async function zoomerDansLieu(latlng) {
+    const z = map.getZoom(), n = NIVEAUX.find(n => z < n.jusque);
+    if (!n) return;
+    const ici = ++enCours;
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&accept-language=fr&zoom=${n.nom}&lat=${latlng.lat}&lon=${latlng.lng}`).then(r => r.json());
+      if (ici !== enCours) return;
+      const b = r.boundingbox && r.boundingbox.map(Number);
+      const nom = r.name || (r.display_name || '').split(',')[0];
+      if (b) {
+        const bornes = L.latLngBounds([b[0], b[2]], [b[1], b[3]]);
+        // La zone trouvée doit nous rapprocher, sinon on zoome simplement sur le point cliqué
+        if (map.getBoundsZoom(bornes) > z + 0.7) map.flyToBounds(bornes, {...marges(), maxZoom: n.z, duration: 1.2});
+        else map.flyTo(latlng, Math.min(n.z, z + 3), {duration: 1.2});
+      } else map.flyTo(latlng, Math.min(n.z, z + 3), {duration: 1.2});
+      if (nom) annoncer(nom);
+    } catch { map.flyTo(latlng, Math.min(19, z + 3), {duration: 1.2}); }
+  }
+  // Clic sur un pays (ou un État ancien) : d'abord le pays entier, puis la ville, etc.
+  // ouvrir : ouvre sa fiche ; memePays(p) : vrai si la fiche ouverte est déjà la sienne
+  function cliquer(layer, latlng, ouvrir, memePays) {
+    const zPays = map.getBoundsZoom(layer.getBounds(), false, L.point(40, 120));
+    if (map.getZoom() < zPays - 0.5) {
+      ouvrir();   // d'abord la fiche : la marge tient compte du panneau
+      map.flyToBounds(layer.getBounds(), {...marges(), duration: 1.3, maxZoom: 12});
+    } else {
+      if (!(window.Panneau && window.Panneau.ouvert() && memePays())) ouvrir();
+      zoomerDansLieu(latlng);
+    }
+  }
 
   // Sélection commune (pays actuels et entités historiques) ; renvoie la fonction qui annule le surlignage
   function surligner(layer, styleRepos) {
@@ -106,7 +153,8 @@
   // ---------- Capitales ----------
   const capitales = window.CAPITALES.map(([n, la, lo]) =>
     L.circleMarker([la, lo], {renderer:canvas, radius:4, color:'#fff', weight:1.5, fillColor:'#e53935', fillOpacity:1})
-      .bindTooltip(esc(n), {direction:'right', offset:[6,0]}));
+      .bindTooltip(esc(n), {direction:'right', offset:[6,0]})
+      .on('click', e => { L.DomEvent.stopPropagation(e); map.flyTo([la, lo], Math.max(map.getZoom() + 1, 12), {duration: 1.3}); annoncer(n); }));
   map.on('zoomend', () => capitales.forEach(l => l.setRadius(map.getZoom() >= 5 ? 5 : 3.5)));
 
   // garderFiche : vrai pendant qu'une fiche fait voyager la frise (la fiche reste ouverte)
@@ -179,5 +227,5 @@
     if (trouve) select(trouve);
     return !!trouve;
   }
-  window.Carte = {map, canvas, esc, element, options, ficheOuverte, iso: () => isoOuvert, ouvrirPays, etiquette, surligner, afficherModerne, afficherHistorique};
+  window.Carte = {map, canvas, esc, element, options, cliquer, annoncer, marges, ficheOuverte, iso: () => isoOuvert, ouvrirPays, etiquette, surligner, afficherModerne, afficherHistorique};
 }

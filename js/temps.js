@@ -237,9 +237,28 @@
   document.getElementById('t-moins').onclick = () => zoomer(3);
   document.getElementById('t-auj').onclick = () => aller(MAINTENANT, 30);
   cv.addEventListener('keydown', e => {
-    const k = {ArrowLeft: () => aller(centre - span / 10, span), ArrowRight: () => aller(centre + span / 10, span), '+': () => zoomer(1 / 3), '-': () => zoomer(3)}[e.key];
+    const k = {'+': () => zoomer(1 / 3), '-': () => zoomer(3)}[e.key];
     if (k) { e.preventDefault(); k(); }
   });
+  // Flèches ← → (partout sauf dans un champ) : jour d'avant / d'après ; vue large : on avance d'un dixième de la frise
+  function pasDeTemps(sens) {
+    if (span <= 1.5 && window.Journaux) {
+      const j = window.Journaux.versJour(centre), d = new Date(0);
+      d.setUTCFullYear(j.y, j.m - 1, j.d + sens);
+      return aller(versT(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()), 0.15);
+    }
+    return aller(centre + sens * span / 10, span);
+  }
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (e.target.closest && e.target.closest('input, select, textarea, [contenteditable], [role="tablist"], [role="slider"]')) return;
+    if (document.querySelector('dialog[open]')) return;
+    e.preventDefault(); pasDeTemps(e.key === 'ArrowLeft' ? -1 : 1);
+  });
+  // Plus d'options
+  const opts = document.getElementById('t-opts'), zoneOpts = document.getElementById('t-options');
+  opts.onclick = () => { const o = zoneOpts.hidden; zoneOpts.hidden = !o; opts.setAttribute('aria-expanded', String(o)); opts.textContent = o ? 'Moins d\'options' : 'Plus d\'options'; };
   // Double-clic : zoom sur l'endroit cliqué
   cv.addEventListener('dblclick', e => { const r = cv.getBoundingClientRect(); aller(centre + (e.clientX - r.left - W / 2) / W * span, span / 3); });
 
@@ -335,7 +354,7 @@
         layer.on({
           mouseover(){ layer.setStyle({fillOpacity:.45, weight:2.4}); },
           mouseout(){ if (!layer._choisi) layer.setStyle(style(f)); },
-          click(e){ fiche(layer, nom, p, annee, e.latlng, style(f)); }
+          click(e){ window.Carte.cliquer(layer, e.latlng, () => fiche(layer, nom, p, annee, e.latlng, style(f)), () => layer._choisi); }
         });
         // Étiquette au centre du plus grand polygone
         const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;

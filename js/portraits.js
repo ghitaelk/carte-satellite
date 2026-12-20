@@ -5,7 +5,7 @@
   let chargement = null;
   const charger = () => chargement ||= new Promise((ok, ko) => {
     const s = document.createElement('script');
-    s.src = 'donnees/portraits.js?v=20261220i';
+    s.src = 'donnees/portraits.js?v=20261220k';
     s.onload = () => window.PORTRAITS ? ok(window.PORTRAITS) : ko();
     s.onerror = () => { chargement = null; ko(); };
     document.head.appendChild(s);
