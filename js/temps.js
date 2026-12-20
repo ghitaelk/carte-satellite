@@ -371,6 +371,7 @@
     const pop = window.Carte.fiche().setLatLng(latlng).setContent(window.Carte.element(html)).openOn(map);
     // Portraits : pays actuel situé sous le point cliqué
     const actuel = window.Portraits && window.Portraits.paysSous(latlng.lat, latlng.lng);
+    window.Carte.ficheOuverte(actuel ? actuel.iso : null);
     const blocP = pop.getElement().querySelector('.portraits');
     const majPortraits = () => actuel && window.Portraits && window.Portraits.remplir(blocP, actuel.iso, actuel.n).then(() => pop.update());
     majPortraits();
@@ -394,7 +395,7 @@
   // il donne la date de la photo, le satellite et la résolution.
   const ECHELLES = [106, 212, 425, 850, 1700, 3400, 6800, 13500, 27000, 54000, 108000, 216000, 432000];
   const SATELLITES = {WV01:'WorldView-1', WV02:'WorldView-2', WV03:'WorldView-3', WV04:'WorldView-4', GE01:'GeoEye-1',
-    QB02:'QuickBird', IK02:'IKONOS', PL:'Pléiades', PHR:'Pléiades', SPOT:'SPOT', AERIAL:'Photo aérienne', Aerial:'Photo aérienne'};
+    QB02:'QuickBird', IK02:'IKONOS', LG01:'WorldView Legion', LG02:'WorldView Legion', LG03:'WorldView Legion', LG04:'WorldView Legion', LG05:'WorldView Legion', LG06:'WorldView Legion', PL:'Pléiades', PHR:'Pléiades', SPOT:'SPOT', AERIAL:'Photo aérienne', Aerial:'Photo aérienne'};
   const nomCapteur = s => !s ? '' : SATELLITES[s] || SATELLITES[s.split(/[_ -]/)[0]] ||
     (/^(UC|DMC|ADS|Ultra)/i.test(s) ? 'Photo aérienne (avion)' : s);
   const cacheMeta = new Map();
@@ -510,6 +511,7 @@
       }
     }
     if (n === demande) infoEl.textContent = infos.join(' · ');
+    if (window.Partage) window.Partage.noter();
   }
 
   // ---------- Masquer / afficher la frise ----------
@@ -521,6 +523,8 @@
 
   // allerJour(année, mois 1-12, jour) : place la frise sur ce jour précis
   const allerJour = (y, m, d) => aller(versT(y, m - 1, d), 0.15);
-  window.Temps = {chercher, lire, allerJour, choisirPhoto, photoA, date: () => centre, wayback: () => WAYBACK};
+  // placer(t, s) : sans animation (pour ouvrir un lien partagé) ; renvoie une promesse
+  const placer = (t, s) => { stopAnim(); centre = t; span = s; borner(); dessiner(); return majCarte(); };
+  window.Temps = {chercher, lire, allerJour, choisirPhoto, photoA, placer, aller, versT, etat: () => ({centre, span, maintenant: MAINTENANT}), date: () => centre, wayback: () => WAYBACK};
   taille(); majCarte();
 }

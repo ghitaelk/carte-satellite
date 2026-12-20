@@ -4,6 +4,9 @@ Carte du monde en vue satellite, zoomable jusqu'au niveau de la rue, avec une **
 
 **En ligne : https://ghitaelk.github.io/carte-satellite/**
 
+- Lien partageable : le lieu, le zoom, la date et la fiche ouverte sont dans l'adresse (#lieu=…&zoom=…&date=…&pays=…). Bouton « Partager », et le bouton Retour du navigateur revient à l'étape précédente.
+- Noms des villes, villages, quartiers et monuments (dès le zoom 6), et des rues quand on zoome de près.
+
 ## Ce qu'on peut faire
 - Zoomer partout sur la planète en vue satellite, chercher un lieu.
 - Voir les pays (frontières, noms en français, capitales, fiche au clic).

@@ -6,10 +6,13 @@
     {...T, attribution:'Imagerie © Esri, Maxar, Earthstar Geographics'});
   const clarity = L.tileLayer('https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     {...T, attribution:'Imagerie © Esri World Imagery (Clarity)'});
-  const labels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {...T, zIndex:10});
-  const roads = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {...T, zIndex:10});
+  // Noms des villes, villages, quartiers, monuments (dès le zoom 6, avant ce sont les noms des pays en français)
+  const labels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+    {...T, zIndex:10, minZoom:6, attribution:'Noms © Esri'});
+  // Noms des rues, ponts, stations (quand on zoome de près)
+  const roads = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {...T, zIndex:10, minZoom:14});
 
-  const map = L.map('map', {center:[30,10], zoom:3, minZoom:2, maxZoom:22, layers:[clarity],
+  const map = L.map('map', {center:[30,10], zoom:3, minZoom:2, maxZoom:22, layers:[clarity, labels, roads],
     worldCopyJump:true, zoomSnap:0.5, wheelPxPerZoomLevel:90});
   L.control.scale({imperial:false}).addTo(map);
   // Si une tuile « haute netteté » manque, on prend l'imagerie standard (une seule fois)
@@ -62,7 +65,10 @@
     selected = layer; selBase = styleRepos;
     layer.setStyle({fillOpacity:0.3, weight:3, color:'#fff', fillColor:'#1a73e8'});
   }
-  map.on('popupclose', () => { if (selected) { selected.setStyle(selBase); selected = null; } });
+  // Pays dont la fiche est ouverte (pour le lien partageable)
+  let isoOuvert = null;
+  const ficheOuverte = iso => { isoOuvert = iso; if (window.Partage) window.Partage.noter(); };
+  map.on('popupclose', () => { if (selected) { selected.setStyle(selBase); selected = null; } ficheOuverte(null); });
 
   function select(layer, latlng) {
     surligner(layer, base);
@@ -74,6 +80,7 @@
       <tr><td>Population</td><td>${fmt(p.pop)}</td></tr></table>
       <button type="button">Zoomer sur le pays</button><div class="journaux"></div><div class="portraits"></div></div>`;
     const pop = fiche().setLatLng(latlng || [p.ly, p.lx]).setContent(element(html)).openOn(map);
+    ficheOuverte(p.iso);
     pop.getElement().querySelector('button').onclick = () => map.flyToBounds(layer.getBounds(), {duration:1.5, maxZoom:12});
     const blocP = pop.getElement().querySelector('.portraits');
     const majPortraits = () => window.Portraits && window.Portraits.remplir(blocP, p.iso, p.n).then(() => pop.update());
@@ -94,9 +101,12 @@
     icon: L.divIcon({className:'', html:`<div class="pays-lbl${grand ? ' big' : ''}">${esc(texte)}</div>`, iconSize:[0,0]})})});
   function majNoms() {
     const z = map.getZoom();
-    etiquettes.forEach(({m, ml}) => { const show = z >= ml - 0.5 && z <= 10; show ? grpNoms.addLayer(m) : grpNoms.removeLayer(m); });
+    // Avec les noms Esri affichés, les noms des pays en français s'arrêtent là où ceux d'Esri commencent
+    const zMax = map.hasLayer(labels) ? 5.5 : 10;
+    etiquettes.forEach(({m, ml}) => { const show = z >= ml - 0.5 && z <= zMax; show ? grpNoms.addLayer(m) : grpNoms.removeLayer(m); });
   }
   map.on('zoomend', majNoms);
+  map.on('overlayadd overlayremove', e => { if (e.layer === labels) majNoms(); });
   function setEtiquettes(liste) { grpNoms.clearLayers(); etiquettes = liste; majNoms(); }
   const etiquettesModernes = window.PAYS.features.map(({properties:p}) => etiquette(p.ly, p.lx, p.n, p.ml, p.ml < 3));
 
@@ -129,7 +139,7 @@
   L.control.layers(
     {'Satellite (haute netteté)':clarity, 'Satellite (standard)':esri},
     {'Frontières des pays':grpFrontieres, 'Noms des pays':grpNoms, 'Capitales (époque actuelle)':grpCapitales,
-     'Noms des lieux (villes, régions)':labels, 'Routes':roads},
+     'Noms des villes et villages':labels, 'Noms des rues':roads},
     {position:'topright'}).addTo(map);
 
   // ---------- Recherche de lieux (OpenStreetMap Nominatim) ----------
@@ -170,5 +180,11 @@
   });
   map.on('click', () => res.style.display = 'none');
 
-  window.Carte = {map, canvas, esc, element, fiche, options, etiquette, surligner, afficherModerne, afficherHistorique};
+  // Ouvre la fiche d'un pays actuel à partir de son code (FR, MA…)
+  function ouvrirPays(iso, latlng) {
+    let trouve = null; pays.eachLayer(l => { if (l.feature.properties.iso === iso) trouve = l; });
+    if (trouve) select(trouve, latlng);
+    return !!trouve;
+  }
+  window.Carte = {map, canvas, esc, element, fiche, options, ficheOuverte, iso: () => isoOuvert, ouvrirPays, etiquette, surligner, afficherModerne, afficherHistorique};
 }
