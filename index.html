@@ -66,6 +66,11 @@
   #temps button:hover{background:#263041}
   #t-form button{background:#ffd400;color:#11151c;border-color:#ffd400;font-weight:600}
   #temps button:focus-visible,#t-form input:focus-visible,#t-frise:focus-visible{outline:2px solid #4fa3ff;outline-offset:2px}
+  #t-precis{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:#c9d1dc}
+  #t-precis select,#t-precis input{font-size:16px;min-height:36px;padding:4px 8px;border:1px solid #2f3848;border-radius:8px;background:#1b212b;color:#fff}
+  #t-annee{width:7.5em}
+  #t-precis button{background:#ffd400!important;color:#11151c!important;border-color:#ffd400!important;font-weight:600}
+  #t-precis select:focus-visible,#t-precis input:focus-visible{outline:2px solid #4fa3ff;outline-offset:2px}
   .t-zoom{display:flex;gap:4px;margin-left:auto}
   .t-zoom button{min-width:36px}
   #t-moins,#t-plus{font-size:18px!important}
@@ -80,7 +85,7 @@
   .t-legende{color:#8b95a5}.t-legende i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffd400;margin:0 4px 0 8px}.t-legende i.b{border-radius:0;width:3px;background:#4fa3ff}
   #temps.replie > :not(.t-haut){display:none}
   #temps.replie .t-haut > :not(.t-zoom), #temps.replie .t-zoom > :not(#t-bascule){display:none}
-  @media(max-width:600px){#t-date{min-width:0;width:100%}#t-date b{font-size:22px}.t-legende{display:none}#t-frise{height:84px}}
+  @media(max-width:600px){#t-precis > span{display:none}#t-precis select,#t-precis input{padding:4px 4px}#t-annee{width:5.5em}#t-precis button{flex:1}#t-date{min-width:0;width:100%}#t-date b{font-size:22px}.t-legende{display:none}#t-frise{height:84px}}
 </style>
 </head>
 <body>
@@ -108,6 +113,14 @@
       <button type="button" id="t-bascule" aria-expanded="true">Masquer</button>
     </div>
   </div>
+  <form id="t-precis" aria-label="Choisir une date précise">
+    <span>Date précise :</span>
+    <select id="t-jour" aria-label="Jour"></select>
+    <select id="t-mois" aria-label="Mois"></select>
+    <input id="t-annee" type="number" min="1" max="125000" inputmode="numeric" placeholder="Année" aria-label="Année">
+    <select id="t-ere" aria-label="Ère"><option value="ap">apr. J.-C.</option><option value="av">av. J.-C.</option></select>
+    <button type="submit">Aller à cette date</button>
+  </form>
   <div id="t-chips" aria-label="Périodes"></div>
   <div class="t-cadre">
     <canvas id="t-frise" tabindex="0" aria-label="Frise du temps : glisser pour voyager, molette ou pincer pour zoomer, double-clic pour zoomer sur une date"></canvas>

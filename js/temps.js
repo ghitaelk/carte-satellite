@@ -9,7 +9,7 @@
   // ---------- Dates ----------
   const auj = new Date();
   const MAINTENANT = auj.getFullYear() + (auj.getMonth() + (auj.getDate() - 1) / 31) / 12;
-  const MIN_T = -125000, MIN_SPAN = 0.5, MAX_SPAN = 140000;
+  const MIN_T = -125000, MIN_SPAN = 0.05, MAX_SPAN = 140000;
   const MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
   const MOIS_LONG = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
   const nombre = n => Math.abs(n).toLocaleString('fr-FR');
@@ -48,6 +48,11 @@
   document.getElementById('t-liste').innerHTML = TOUTES.map(p => `<option value="${esc(p[0])}">`).join('')
     + '<option value="XVe siècle"><option value="1789"><option value="500 av. J.-C."><option value="années 1960"><option value="mars 2020"><option value="Aujourd\'hui">';
 
+  // Jour précis -> année décimale (mo : 0 à 11)
+  const bissextile = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const joursMois = y => [31, bissextile(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const versT = (y, mo, d) => y + (joursMois(y).slice(0, mo).reduce((a, b) => a + b, 0) + d - 0.5) / (bissextile(y) ? 366 : 365);
+
   // ---------- Lecture d'une date / période tapée ----------
   const deRomain = s => { const v = {I:1,V:5,X:10,L:50,C:100,D:500,M:1000}; let n = 0;
     for (let i = 0; i < s.length; i++) { const a = v[s[i]], b = v[s[i + 1]] || 0; n += a < b ? -a : a; } return n; };
@@ -77,15 +82,12 @@
     m = sansAv.match(/^(?:de\s+)?(-?\d{1,6})\s*(?:-|–|a|à|au|jusqu a)\s*(-?\d{1,6})$/);
     if (m) { let a = +m[1] * signe, b = +m[2] * signe; if (a > b) [a, b] = [b, a]; return {debut: a, fin: b + 1}; }
     // Date précise : 14 juillet 1789, 1er mai 1897, 14/07/1789, 1789-07-14
-    const versT = (y, mo, d) => { const bis = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0, n = bis ? 366 : 365;
-      const jm = [31, bis ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-      return y + (jm.slice(0, mo).reduce((a, b) => a + b, 0) + d - 0.5) / n; };
     m = s.match(/^(\d{1,2})(?:er)?\s+([a-zû.]+)\s+(\d{1,4})$/);
     if (m) { const i = MOIS_LONG.findIndex(x => norm(x).startsWith(m[2].replace('.', '').slice(0, 4)));
-      if (i >= 0 && +m[1] >= 1 && +m[1] <= 31) return {t: versT(+m[3], i, +m[1]), span: 0.5}; }
+      if (i >= 0 && +m[1] >= 1 && +m[1] <= 31) return {t: versT(+m[3], i, +m[1]), span: 0.15}; }
     m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{3,4})$/) || s.match(/^(\d{3,4})-(\d{1,2})-(\d{1,2})$/);
     if (m) { const [y, mo, d] = m[1].length > 2 ? [+m[1], +m[2], +m[3]] : [+m[3], +m[2], +m[1]];
-      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return {t: versT(y, mo - 1, d), span: 0.5}; }
+      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return {t: versT(y, mo - 1, d), span: 0.15}; }
     // Mois + année : mars 2020
     m = s.match(/^([a-zéû.]+)\s+(\d{4})$/);
     if (m) { const i = MOIS_LONG.findIndex(x => norm(x).startsWith(m[1].replace('.', '').slice(0, 4)));
@@ -138,10 +140,22 @@
       ctx.fillStyle = '#ffe680'; ctx.fillText(nom, xb - xa > tw + 8 ? Math.min(Math.max(xa + 4, W / 2 - tw / 2), xb - tw - 4) : xb + 4, y + 8);
     }
     // Graduations
-    const pas = PAS.find(p => p / span * W >= 70) || 100000;
+    const pas = PAS.find(p => p / span * W >= 55) || 100000;
     const yG = H - 26;
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '12px system-ui, sans-serif'; ctx.textBaseline = 'top';
     ctx.beginPath(); ctx.moveTo(0, yG); ctx.lineTo(W, yG); ctx.stroke();
+    // Zoom au jour près : graduations sur de vrais jours (1, 2, 7 ou 14 jours d'écart)
+    const pasJ = [1, 2, 7, 14].find(k => k / 365 / span * W >= 52);
+    if (span < 0.5 && pasJ) {
+      for (let y = Math.floor(debut); y <= Math.floor(fin); y++) for (let mo = 0; mo < 12; mo++)
+        for (let d = 1; d <= joursMois(y)[mo]; d++) {
+          if (pasJ > 1 && ((d - 1) % pasJ || joursMois(y)[mo] - d + 1 < pasJ * 0.6)) continue;   // pas trop près du 1er suivant
+          const x = X(versT(y, mo, d)); if (x < -40 || x > W + 40) continue;
+          ctx.beginPath(); ctx.moveTo(x, yG - 6); ctx.lineTo(x, yG); ctx.stroke();
+          const lab = d === 1 ? `1er ${MOIS[mo]}` : `${d} ${MOIS[mo]}`, tw = ctx.measureText(lab).width;
+          ctx.fillText(lab, x - tw / 2, yG + 5);
+        }
+    } else
     for (let t = Math.ceil(debut / pas) * pas; t <= fin; t += pas) {
       const x = X(t); ctx.beginPath(); ctx.moveTo(x, yG - 6); ctx.lineTo(x, yG); ctx.stroke();
       let lab;
@@ -153,6 +167,7 @@
     for (const [y] of CARTES) { const x = X(y); if (x >= 0 && x <= W) { ctx.fillStyle = '#ffd400'; ctx.beginPath(); ctx.arc(x, yG, 3.5, 0, 7); ctx.fill(); } }
     for (const r of WAYBACK) { const x = X(r.t); if (x >= 0 && x <= W) { ctx.fillStyle = '#4fa3ff'; ctx.fillRect(x - 1, yG - 10, 2, 10); } }
     afficherDate();
+    majCases();
   }
 
   function afficherDate() {
@@ -164,6 +179,37 @@
     const ep = EPOQUES.find(e => centre >= e[1] && centre < e[2] + 0.01);
     dateEl.innerHTML = `<b>${esc(txt)}</b><span>${esc(siecle(y))}${ep ? ' · ' + esc(ep[0]) : ''}</span>`;
   }
+
+  // ---------- Case « date précise » : jour, mois, année ----------
+  const pForm = document.getElementById('t-precis'), pJ = document.getElementById('t-jour'), pM = document.getElementById('t-mois'),
+        pA = document.getElementById('t-annee'), pE = document.getElementById('t-ere');
+  pM.innerHTML = '<option value="">Mois</option>' + MOIS_LONG.map((m, i) => `<option value="${i}">${m}</option>`).join('');
+  pJ.innerHTML = '<option value="">Jour</option>' + Array.from({length: 31}, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+  // Les cases suivent la frise tant qu'on n'est pas en train de les remplir
+  function majCases() {
+    if (pForm.contains(document.activeElement)) return;
+    const y = Math.floor(centre);
+    pA.value = Math.abs(y < 1 ? Math.max(1, -y) : y); pE.value = y < 1 ? 'av' : 'ap';
+    if (span <= 4 && y >= 1) {
+      const n = Math.floor((centre - y) * (bissextile(y) ? 366 : 365)), jm = joursMois(y);
+      let mo = 0, d = n; while (mo < 11 && d >= jm[mo]) d -= jm[mo++];
+      pM.value = mo; pJ.value = span <= 1.5 ? d + 1 : '';
+    } else { pM.value = ''; pJ.value = ''; }
+  }
+  pForm.addEventListener('submit', e => {
+    e.preventDefault();
+    let y = parseInt(pA.value, 10);
+    if (!y) { pA.setCustomValidity('Indiquez une année'); pA.reportValidity(); return; }
+    if (pE.value === 'av') y = -y;
+    const mo = pM.value === '' ? null : +pM.value, d = pJ.value === '' ? null : +pJ.value;
+    if (d && mo === null) { pM.setCustomValidity('Choisissez aussi le mois'); pM.reportValidity(); return; }
+    if (d && d > joursMois(y)[mo]) { pJ.setCustomValidity(`Ce mois n'a que ${joursMois(y)[mo]} jours`); pJ.reportValidity(); return; }
+    pForm.querySelector('button').focus();
+    if (d) aller(versT(y, mo, d), 0.15);
+    else if (mo !== null) aller(y + (mo + 0.5) / 12, 1.5);
+    else aller(y + 0.5, 16);
+  });
+  [pA, pM, pJ].forEach(c => c.addEventListener('input', () => c.setCustomValidity('')));
 
   // ---------- Interaction : glisser, molette, pincer, clavier ----------
   const pointeurs = new Map(); let pinch = null;
