@@ -36,7 +36,8 @@
   .pp a{display:inline-block;margin-top:8px;color:#1a73e8}
 
   .jx-img img{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:8px;margin:6px 0}
-  .jx-r{display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
+  .jx-src{font-size:12px;color:#666;margin:4px 0 0}.jx-petit{margin-top:8px}.jx-petit h4{font-size:14px}.jx-petit .jx-r{-webkit-line-clamp:3}
+  .jx-r{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
   .jx-aussi,.jx-note{font-size:12px;color:#555;margin:6px 0}
   .jx-s{font-weight:600;font-size:13px;color:#1a73e8;margin:12px 0 4px}
   .gd-anneau{position:fixed;z-index:2000;pointer-events:none;box-shadow:0 0 0 3px #ffd400,0 0 0 9999px rgba(0,0,0,.35);transition:all .3s}
@@ -118,6 +119,7 @@
 
   /* ---------- Portraits ---------- */
   .portraits{margin-top:10px;border-top:1px solid #e3e6ea;padding-top:8px;width:min(360px,72vw)}
+  .pp .journaux,.pp .portraits{width:auto;margin-top:0;border-top:0;padding-top:0}
   .pt-h{font-weight:600;font-size:14px;margin-bottom:6px}
   .pt-s{font-weight:600;font-size:13px;color:#1a73e8;margin:10px 0 6px}
   .pt figcaption em{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -264,21 +266,21 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <!-- Pays actuels et capitales : Natural Earth (domaine public) -->
-<script src="donnees/pays.js?v=20261220s"></script>
-<script src="donnees/noms-historiques.js?v=20261220s"></script>
-<script src="js/carte.js?v=20261220s"></script>
-<script src="js/temps.js?v=20261220s"></script>
+<script src="donnees/pays.js?v=20261220t"></script>
+<script src="donnees/noms-historiques.js?v=20261220t"></script>
+<script src="js/carte.js?v=20261220t"></script>
+<script src="js/temps.js?v=20261220t"></script>
 <!-- Portraits (Wikidata / Wikimedia Commons), données chargées à la demande -->
-<script src="donnees/noms-commons.js?v=20261220s"></script>
-<script src="js/portraits.js?v=20261220s"></script>
+<script src="donnees/noms-commons.js?v=20261220t"></script>
+<script src="js/portraits.js?v=20261220t"></script>
 <!-- Faits divers et journaux du jour (Gallica) -->
-<script src="donnees/faits-divers.js?v=20261220s"></script>
-<script src="js/journaux.js?v=20261220s"></script>
+<script src="donnees/faits-divers.js?v=20261220t"></script>
+<script src="js/journaux.js?v=20261220t"></script>
 <!-- Je voyage : vidéo satellite entre deux dates -->
-<script src="js/panneau.js?v=20261220s"></script>
-<script src="js/voyage.js?v=20261220s"></script>
-<script src="js/partage.js?v=20261220s"></script>
-<script src="js/compare.js?v=20261220s"></script>
-<script src="js/guide.js?v=20261220s"></script>
+<script src="js/panneau.js?v=20261220t"></script>
+<script src="js/voyage.js?v=20261220t"></script>
+<script src="js/partage.js?v=20261220t"></script>
+<script src="js/compare.js?v=20261220t"></script>
+<script src="js/guide.js?v=20261220t"></script>
 </body>
 </html>

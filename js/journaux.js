@@ -44,7 +44,7 @@
   const scripts = new Map();
   const chargerScript = src => {
     if (!scripts.has(src)) scripts.set(src, new Promise(ok => {
-      const s = document.createElement('script'); s.src = src + '?v=20261220s';
+      const s = document.createElement('script'); s.src = src + '?v=20261220t';
       s.onload = () => ok(true); s.onerror = () => { scripts.delete(src); ok(false); };
       document.head.appendChild(s);
     }));
@@ -74,36 +74,52 @@
     const m = new Map(); (window.EVENEMENTS_MONDE || []).forEach(e => m.set(e[0], versEv(e))); return m;
   });
 
-  // Résumé Wikipédia (en français) : premières phrases et image
+  // Résumé Wikipédia (en français) : premières phrases, image et adresse de l'article.
+  // Sans article connu, on cherche le titre de l'événement dans Wikipédia.
+  const WP = 'https://fr.wikipedia.org';
   const resumes = new Map();
-  function resume(article) {
-    if (!article) return Promise.resolve(null);
-    if (!resumes.has(article)) resumes.set(article, fetch('https://fr.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(article.replace(/ /g, '_')),
-      {signal: AbortSignal.timeout(10000)}).then(r => r.ok ? r.json() : null).catch(() => { resumes.delete(article); return null; }));
-    return resumes.get(article);
+  const json = u => fetch(u, {signal: AbortSignal.timeout(10000)}).then(r => r.ok ? r.json() : null);
+  function resume(e) {
+    const cle = e.article || '?' + e.titre;
+    if (!resumes.has(cle)) resumes.set(cle, (async () => {
+      let titre = e.article;
+      if (!titre) {
+        const q = await json(`${WP}/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(e.titre)}&srlimit=1&srprop=&format=json&origin=*`);
+        titre = q?.query?.search?.[0]?.title;
+        if (!titre) return null;
+      }
+      const r = await json(`${WP}/api/rest_v1/page/summary/${encodeURIComponent(titre.replace(/ /g, '_'))}`);
+      return r && r.extract ? r : null;
+    })().catch(() => { resumes.delete(cle); return null; }));
+    return resumes.get(cle);
   }
   const imageCommons = f => 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(f) + '?width=330';
 
-  function article(e, choix, apres) {
-    const lien = e.article ? `https://fr.wikipedia.org/wiki/${encodeURIComponent(e.article.replace(/ /g, '_'))}`
-      : e.q ? `https://www.wikidata.org/wiki/${e.q}` : `https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(e.titre)}`;
+  // petit : version courte (autres événements du même jour), sans image
+  function article(e, choix, petit) {
+    const lien = e.article ? `${WP}/wiki/${encodeURIComponent(e.article.replace(/ /g, '_'))}`
+      : e.q ? `https://www.wikidata.org/wiki/${e.q}` : `${WP}/w/index.php?search=${encodeURIComponent(e.titre)}`;
     const pop = e.main ? '' : ` · <span title="Nombre de Wikipédias qui en parlent">${e.pop} langues</span>`;
-    return `<article class="jx" data-cle="${esc(e.cle)}">
-      <div class="jx-d">${esc(texte(e.j))}${e.lieu ? ' · ' + esc(e.lieu) : ''} ${choix ? ` <span>(${esc(ecart(choix, e.j))})</span>` : ''}${pop}</div>
+    return `<article class="jx${petit ? ' jx-petit' : ''}" data-cle="${esc(e.cle)}" data-t="${esc(e.titre)}">
+      <div class="jx-d">${esc(texte(e.j))}${e.lieu ? ' · ' + esc(e.lieu) : ''}${choix ? ` <span>(${esc(ecart(choix, e.j))})</span>` : ''}${pop}</div>
       <h4>${esc(e.titre.charAt(0).toUpperCase() + e.titre.slice(1))}</h4>
-      <div class="jx-img"></div>
+      ${petit ? '' : '<div class="jx-img"></div>'}
       <p class="jx-r">${esc(e.desc || '')}</p>
-      <a class="jx-w" href="${lien}" target="_blank" rel="noopener">${e.article ? 'Lire sur Wikipédia' : 'En savoir plus'}</a>
+      <p class="jx-src">Source : <a class="jx-w" href="${lien}" target="_blank" rel="noopener">${e.article ? 'Wikipédia, « ' + esc(e.article) + ' »' : e.q ? 'Wikidata' : 'recherche Wikipédia'}</a></p>
     </article>`;
   }
-  // Complète un article avec le résumé Wikipédia (et son image)
+  // Complète un article avec le résumé Wikipédia (quelques lignes), son image et la source exacte
   function enrichir(bloc, e) {
-    const a = bloc.querySelector(`article[data-cle="${CSS.escape(e.cle)}"]`); if (!a) return;
-    const montrerImage = src => { a.querySelector('.jx-img').innerHTML = `<img src="${esc(src)}" alt="" loading="lazy">`;
-      a.querySelector('.jx-img img').onerror = function () { this.remove(); }; };
-    resume(e.article).then(r => {
+    const a = [...bloc.querySelectorAll('article.jx')].find(x => x.dataset.cle === e.cle && x.dataset.t === e.titre); if (!a) return;
+    const montrerImage = src => { const z = a.querySelector('.jx-img'); if (!z) return; z.innerHTML = `<img src="${esc(src)}" alt="" loading="lazy">`;
+      z.querySelector('img').onerror = function () { this.remove(); }; };
+    resume(e).then(r => {
       if (!a.isConnected) return;
-      if (r && r.extract && !e.main) a.querySelector('.jx-r').textContent = r.extract;
+      if (r) {
+        a.querySelector('.jx-r').textContent = r.extract;
+        const url = r.content_urls?.desktop?.page || `${WP}/wiki/${encodeURIComponent(r.title)}`;
+        a.querySelector('.jx-src').innerHTML = `Source : <a class="jx-w" href="${esc(url)}" target="_blank" rel="noopener">Wikipédia, « ${esc(r.title)} »</a>`;
+      }
       const src = r?.thumbnail?.source || (e.image ? imageCommons(e.image) : '');
       if (src) montrerImage(src);
     });
@@ -162,7 +178,10 @@
         const montres = [];
         if (duJour.length) {
           html += article(duJour[0], choix); montres.push(duJour[0]);
-          if (duJour.length > 1) html += `<div class="jx-aussi">Aussi ce jour-là : ${duJour.slice(1).map(e => esc(e.titre)).join(' · ')}</div>`;
+          if (duJour.length > 1) {
+            html += `<div class="jx-s">Aussi ce jour-là</div>` + duJour.slice(1).map(e => article(e, null, true)).join('');
+            montres.push(...duJour.slice(1));
+          }
         } else {
           // Rien ce jour-là dans ce pays : le plus proche dans le temps, et ce qui se passait ailleurs
           const proche = [apresJ, avantJ].filter(Boolean).map(k => d.parJour.get(k)[0])
