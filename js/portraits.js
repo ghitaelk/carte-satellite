@@ -5,7 +5,7 @@
   let chargement = null;
   const charger = () => chargement ||= new Promise((ok, ko) => {
     const s = document.createElement('script');
-    s.src = 'donnees/portraits.js?v=20261220m';
+    s.src = 'donnees/portraits.js?v=20261220n';
     s.onload = () => window.PORTRAITS ? ok(window.PORTRAITS) : ko();
     s.onerror = () => { chargement = null; ko(); };
     document.head.appendChild(s);
@@ -134,11 +134,56 @@
   }
 
   // Remplit le bloc .portraits d'une fiche
+  // ── Portrait généré par IA (Pollinations, gratuit : 1 image toutes les 45 s par connexion) ──
+  let prochainIA = 0;
+  function siecle(y) { const c = Math.ceil(Math.abs(y) / 100); return c + (c % 10 === 1 && c !== 11 ? 'st' : c % 10 === 2 && c !== 12 ? 'nd' : c % 10 === 3 && c !== 13 ? 'rd' : 'th') + ' century' + (y < 1 ? ' BC' : ''); }
+  function promptIA(pays, y, sexe) {
+    const qui = sexe === 'f' ? 'a woman' : 'a man';
+    const quand = y >= 1500 ? `in the year ${y}` : `in the ${siecle(y)}`;
+    const style = y < 1839 ? 'museum-quality realistic oil painting' : y < 1900 ? 'authentic 19th-century sepia photograph'
+      : y < 1965 ? `authentic black and white photograph from ${y}` : `realistic color photograph from ${y}`;
+    return `Full-body portrait of ${qui} from ${pays} ${quand}, wearing the traditional clothing of ${pays} as it really was at that time, historically accurate fabrics, colours, jewellery and headwear, everyday setting typical of ${pays}, ${style}, natural light, detailed face, no text`;
+  }
+  function zoneIA(zone, iso, nomPays, y) {
+    if (!Number.isFinite(y)) y = new Date().getFullYear();
+    const pays = ((window.NOMS_COMMONS || {})[iso] || [])[0] || nomPays;
+    let sexe = 'f', graine = (Math.abs(y) * 31 + iso.charCodeAt(0) * 7 + iso.charCodeAt(1)) % 100000, minuteur = 0;
+    const lancer = () => {
+      clearTimeout(minuteur);
+      if (!zone.isConnected) return;
+      const attente = prochainIA - Date.now();
+      if (attente > 0) {
+        zone.querySelector('.pt-ia-img').innerHTML = `<p class="pt-msg">Le service gratuit fait 1 image toutes les 45 secondes : la prochaine arrive dans ${Math.ceil(attente / 1000)} s…</p>`;
+        minuteur = setTimeout(lancer, Math.min(attente, 1000) + 50);
+        return;
+      }
+      prochainIA = Date.now() + 46000;
+      const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(promptIA(pays, y, sexe))
+        + `?width=576&height=768&nologo=true&model=flux&seed=${graine}`;
+      const boite = zone.querySelector('.pt-ia-img');
+      boite.innerHTML = '<p class="pt-msg">Génération de l\'image en cours (10 à 30 s)…</p>';
+      const im = new Image();
+      im.alt = `${sexe === 'f' ? 'Femme' : 'Homme'} en tenue traditionnelle, ${nomPays}, ${an(y)} (image générée par IA)`;
+      im.onload = () => { if (zone.isConnected) { boite.innerHTML = ''; boite.append(im); } };
+      im.onerror = () => { prochainIA = Math.max(prochainIA, Date.now() + 46000); lancer(); };
+      im.src = url;
+    };
+    zone.innerHTML = `<div class="pt-s">Image générée par IA</div><div class="pt-ia-img"></div>
+      <p class="pt-src">⚠️ Image inventée par une intelligence artificielle (Pollinations) d'après le pays, l'époque et la tenue traditionnelle : ce n'est pas une vraie photo.
+      <button type="button" class="pt-autre pt-ia-autre">${sexe === 'f' ? 'Voir un homme' : 'Voir une femme'}</button></p>`;
+    zone.querySelector('.pt-ia-autre').onclick = ev => {
+      ev.stopPropagation(); sexe = sexe === 'f' ? 'h' : 'f'; graine += 1;
+      ev.currentTarget.textContent = sexe === 'f' ? 'Voir un homme' : 'Voir une femme'; lancer();
+    };
+    lancer();
+  }
+
   async function remplir(bloc, iso, nomPays) {
     const y = Math.floor(window.Temps ? window.Temps.date() : new Date().getFullYear());
     const titre = `<div class="pt-h">À quoi ressemblaient les gens · ${esc(nomPays)}, ${esc(an(y))}</div>`;
-    bloc.innerHTML = titre + '<div class="pt-zt"><p class="pt-msg">Recherche de photos en tenue traditionnelle…</p></div><div class="pt-zp"><p class="pt-msg">Chargement des portraits…</p></div>';
+    bloc.innerHTML = titre + '<div class="pt-zi"></div><div class="pt-zt"><p class="pt-msg">Recherche de photos en tenue traditionnelle…</p></div><div class="pt-zp"><p class="pt-msg">Chargement des portraits…</p></div>';
     const zt = bloc.querySelector('.pt-zt'), zp = bloc.querySelector('.pt-zp');
+    zoneIA(bloc.querySelector('.pt-zi'), iso, nomPays, y);
     const brancher = zone => {
       zone.querySelectorAll('img').forEach(im => im.addEventListener('error', () => {
         if (im.dataset.secours && im.src !== im.dataset.secours) { im.src = im.dataset.secours; return; }
@@ -147,7 +192,7 @@
     };
     // Les deux parties arrivent chacune à son rythme : l'une n'attend pas l'autre
     let restant = 2;
-    const fini = (zone, vide) => { if (vide) zone.remove(); if (--restant === 0 && !bloc.querySelector('.pt-zt, .pt-zp')) bloc.remove(); };
+    const fini = (zone, vide) => { if (vide) zone.remove(); if (--restant === 0 && !bloc.querySelector('.pt-zi, .pt-zt, .pt-zp')) bloc.remove(); };
 
     const tenuesPrete = tenues(iso).then(tn => {
       if (!bloc.isConnected) return;
