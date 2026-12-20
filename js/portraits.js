@@ -93,7 +93,7 @@
       bloc.querySelectorAll('img[data-secours]').forEach(im => im.addEventListener('error', () => {
         if (im.src !== im.dataset.secours) im.src = im.dataset.secours; }, {once: true}));
       const b = bloc.querySelector('.pt-autre');
-      if (b) b.onclick = () => { i.f++; i.h++; rendu(); };
+      if (b) b.onclick = ev => { ev.stopPropagation(); i.f++; i.h++; rendu(); };
     };
     rendu();
   }

@@ -75,9 +75,11 @@
       <button type="button">Zoomer sur le pays</button><div class="journaux"></div><div class="portraits"></div></div>`;
     const pop = fiche().setLatLng(latlng || [p.ly, p.lx]).setContent(element(html)).openOn(map);
     pop.getElement().querySelector('button').onclick = () => map.flyToBounds(layer.getBounds(), {duration:1.5, maxZoom:12});
-    if (window.Portraits) window.Portraits.remplir(pop.getElement().querySelector('.portraits'), p.iso, p.n).then(() => pop.update());
+    const blocP = pop.getElement().querySelector('.portraits');
+    const majPortraits = () => window.Portraits && window.Portraits.remplir(blocP, p.iso, p.n).then(() => pop.update());
+    majPortraits();
     const jx = pop.getElement().querySelector('.journaux');
-    if (window.Journaux) { window.Journaux.remplir(jx, p.iso); pop.update(); } else jx.remove();
+    if (window.Journaux) { window.Journaux.remplir(jx, p.iso, () => { majPortraits(); pop.update(); }); pop.update(); } else jx.remove();
   }
 
   // Fiche : jamais plus haute que la carte (sinon le bas passe sous la frise) ; on fait défiler son contenu
@@ -104,18 +106,20 @@
       .bindTooltip(esc(n), {direction:'right', offset:[6,0]}));
   map.on('zoomend', () => capitales.forEach(l => l.setRadius(map.getZoom() >= 5 ? 5 : 3.5)));
 
+  // garderFiche : vrai pendant qu'une fiche fait voyager la frise (la fiche reste ouverte)
+  const options = {garderFiche: 0}; // compteur : > 0 tant qu'une fiche fait voyager la frise
   // ---------- Bascule d'époque ----------
   let epoque = null;
   function afficherModerne() {
     if (epoque === 'moderne') return;
-    epoque = 'moderne'; map.closePopup();
+    epoque = 'moderne'; if (!options.garderFiche) map.closePopup();
     grpFrontieres.clearLayers(); grpFrontieres.addLayer(pays);
     grpCapitales.clearLayers(); capitales.forEach(c => grpCapitales.addLayer(c));
     setEtiquettes(etiquettesModernes);
   }
   function afficherHistorique(couche, liste) {
     if (epoque === couche) return;
-    epoque = couche; map.closePopup();
+    epoque = couche; if (!options.garderFiche) map.closePopup();
     grpFrontieres.clearLayers(); grpFrontieres.addLayer(couche);
     grpCapitales.clearLayers();
     setEtiquettes(liste);
@@ -166,5 +170,5 @@
   });
   map.on('click', () => res.style.display = 'none');
 
-  window.Carte = {map, canvas, esc, element, fiche, etiquette, surligner, afficherModerne, afficherHistorique};
+  window.Carte = {map, canvas, esc, element, fiche, options, etiquette, surligner, afficherModerne, afficherHistorique};
 }

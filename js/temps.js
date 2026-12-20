@@ -245,22 +245,27 @@
 
   // Animation (comme flyTo sur la carte)
   let anim = null;
-  const stopAnim = () => { if (anim) cancelAnimationFrame(anim); anim = null; };
+  let finAnim = null; // promesse de l'animation en cours, tenue même si elle est interrompue
+  const stopAnim = () => { if (anim) cancelAnimationFrame(anim); anim = null; if (finAnim) { finAnim(); finAnim = null; } };
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Renvoie une promesse tenue quand l'animation est finie et la carte mise à jour
   function aller(c2, s2) {
     stopAnim();
     s2 = Math.min(MAX_SPAN, Math.max(MIN_SPAN, s2)); c2 = Math.min(MAINTENANT, Math.max(MIN_T, c2));
-    if (calme) { centre = c2; span = s2; dessiner(); majCarte(); return; }
-    const c1 = centre, l1 = Math.log(span), l2 = Math.log(s2), t0 = performance.now(), D = 1100;
-    // On dézoome d'abord si on part loin, puis on rezoome (comme un vol sur la carte)
-    const lMax = Math.max(l1, l2, Math.log(Math.abs(c2 - c1) * 1.6 || 1));
-    const pas = now => {
-      const k = Math.min(1, (now - t0) / D), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
-      const l = (1 - e) * l1 + e * l2 + (lMax - Math.max(l1, l2)) * Math.sin(Math.PI * e);
-      span = Math.exp(l); centre = c1 + (c2 - c1) * e; dessiner();
-      if (k < 1) anim = requestAnimationFrame(pas); else { anim = null; majCarte(); }
-    };
-    anim = requestAnimationFrame(pas);
+    if (calme) { centre = c2; span = s2; dessiner(); return majCarte(); }
+    return new Promise(ok => {
+      finAnim = ok;
+      const c1 = centre, l1 = Math.log(span), l2 = Math.log(s2), t0 = performance.now(), D = 1100;
+      // On dézoome d'abord si on part loin, puis on rezoome (comme un vol sur la carte)
+      const lMax = Math.max(l1, l2, Math.log(Math.abs(c2 - c1) * 1.6 || 1));
+      const pas = now => {
+        const k = Math.min(1, (now - t0) / D), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+        const l = (1 - e) * l1 + e * l2 + (lMax - Math.max(l1, l2)) * Math.sin(Math.PI * e);
+        span = Math.exp(l); centre = c1 + (c2 - c1) * e; dessiner();
+        if (k < 1) anim = requestAnimationFrame(pas); else { anim = null; finAnim = null; majCarte().then(ok, ok); }
+      };
+      anim = requestAnimationFrame(pas);
+    });
   }
 
   function chercher(texte, strict) {
@@ -366,9 +371,11 @@
     const pop = window.Carte.fiche().setLatLng(latlng).setContent(window.Carte.element(html)).openOn(map);
     // Portraits : pays actuel situé sous le point cliqué
     const actuel = window.Portraits && window.Portraits.paysSous(latlng.lat, latlng.lng);
-    if (actuel) window.Portraits.remplir(pop.getElement().querySelector('.portraits'), actuel.iso, actuel.n).then(() => pop.update());
+    const blocP = pop.getElement().querySelector('.portraits');
+    const majPortraits = () => actuel && window.Portraits && window.Portraits.remplir(blocP, actuel.iso, actuel.n).then(() => pop.update());
+    majPortraits();
     const jx = pop.getElement().querySelector('.journaux');
-    if (actuel && window.Journaux) { window.Journaux.remplir(jx, actuel.iso); pop.update(); } else jx.remove();
+    if (actuel && window.Journaux) { window.Journaux.remplir(jx, actuel.iso, () => { majPortraits(); pop.update(); }); pop.update(); } else jx.remove();
   }
 
   // ---------- Archives satellite Esri Wayback ----------
@@ -426,6 +433,8 @@
   function hauteur() { document.documentElement.style.setProperty('--th', panneau.offsetHeight + 'px'); map.invalidateSize(); }
   new ResizeObserver(hauteur).observe(panneau);
 
-  window.Temps = {chercher, lire, date: () => centre, wayback: () => WAYBACK};
+  // allerJour(année, mois 1-12, jour) : place la frise sur ce jour précis
+  const allerJour = (y, m, d) => aller(versT(y, m - 1, d), 0.15);
+  window.Temps = {chercher, lire, allerJour, date: () => centre, wayback: () => WAYBACK};
   taille(); majCarte();
 }

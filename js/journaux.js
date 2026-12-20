@@ -32,10 +32,11 @@
       .map(([titre, ark]) => `<a href="https://gallica.bnf.fr/ark:/12148/${ark}/date${code(j)}" target="_blank" rel="noopener">${esc(titre)}</a>`);
   }
 
-  function remplir(bloc, iso) {
+  // apres : appelé quand la frise a fini d'aller à la date d'un autre fait divers (pour mettre à jour la fiche)
+  function remplir(bloc, iso, apres) {
     const liste = window.FAITS_DIVERS?.[iso];
     if (!liste || !window.Temps) { bloc.remove(); return; }
-    const choix = versJour(window.Temps.date());
+    let choix = versJour(window.Temps.date());
     // Fait divers le plus proche de la date choisie
     const faits = liste.map(f => ({f, j: lire(f[0])}));
     let i = 0, best = Infinity;
@@ -56,7 +57,16 @@
         <div class="jx-nav"><button type="button" data-d="-1" ${i ? '' : 'disabled'}>◀ Précédent</button>
           <button type="button" data-d="1" ${i < faits.length - 1 ? '' : 'disabled'}>Suivant ▶</button></div>
         ${duJour.length ? `<div class="jx-l">Les journaux du ${esc(texte(choix))} sur Gallica : ${duJour.join(' · ')}</div>` : ''}`;
-      bloc.querySelectorAll('.jx-nav button').forEach(b => b.onclick = () => { i += +b.dataset.d; rendu(); });
+      // Précédent / Suivant : la frise va à la date de ce fait divers, la fiche reste ouverte
+      bloc.querySelectorAll('.jx-nav button').forEach(b => b.onclick = ev => {
+        ev.stopPropagation(); // le bouton est remplacé : sans ça, Leaflet croit à un clic sur la carte et ferme la fiche
+        i += +b.dataset.d; choix = faits[i].j; rendu();
+        const O = window.Carte.options, n = ++O.garderFiche;
+        window.Temps.allerJour(choix.y, choix.m, choix.d).finally(() => {
+          if (n !== O.garderFiche) return; // un autre clic a pris le relais
+          O.garderFiche = 0; if (apres) apres();
+        });
+      });
     };
     rendu();
   }
