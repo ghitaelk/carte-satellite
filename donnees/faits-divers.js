@@ -84,6 +84,8 @@ window.JOURNAUX = {
     ['The Guardian', 'https://www.theguardian.com/theguardian/{Y}/{mon}/{DD}', 1999, 9999]
   ]
 };
+// Maroc : la presse française de l'époque (protectorat 1912-1956) parlait chaque jour du Maroc
+window.JOURNAUX.MA = window.JOURNAUX.FR.slice();
 // Presse internationale, proposée pour tous les pays
 window.JOURNAUX_MONDE = [
   ['The New York Times', 'https://www.nytimes.com/sitemap/{Y}/{MM}/{DD}/', 1851, 9999]
