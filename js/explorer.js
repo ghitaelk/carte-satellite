@@ -96,7 +96,10 @@
     const n = ++O.garderFiche;
     window.Panneau.fermer();
     map.flyTo(lieu, zoom, {duration: 2});
-    try { if (date) await window.Temps.allerJour(...date); }
+    try {
+      if (Array.isArray(date)) await window.Temps.allerJour(...date);
+      else if (typeof date === 'number') await window.Temps.aller(date + 0.5, 30);   // année approximative
+    }
     finally { if (n === O.garderFiche) O.garderFiche = 0; }
   }
 
@@ -119,7 +122,7 @@
     recit.innerHTML = `
       <div class="rc-haut"><span>${h.icone} ${esc(h.titre)}</span><b>· ${etape + 1}/${n}</b><button type="button" class="rc-x" aria-label="Quitter l'histoire">×</button></div>
       <div class="rc-barre" aria-hidden="true"><i style="width:${(etape + 1) / n * 100}%"></i></div>
-      <div class="rc-haut"><b>${esc(texteDate(e.date))}</b>${e.satellite ? '<span>· 🛰️ photo satellite de l\'époque</span>' : ''}</div>
+      <div class="rc-haut"><b>${esc(e.quand || texteDate(e.date))}</b>${e.satellite ? '<span>· 🛰️ photo satellite de l\'époque</span>' : ''}</div>
       <h2 class="rc-titre">${esc(e.titre)}</h2>
       <p class="rc-texte">${esc(e.texte)}</p>
       <div class="rc-nav"><button type="button" class="rc-av" ${etape ? '' : 'disabled'}>◀ Précédent</button>
@@ -133,7 +136,7 @@
       fermerRecit(); C.annoncer(`📖 Histoire terminée : ${h.titre}`);
     };
     recit.querySelector('.rc-ap').focus({preventScroll: true});
-    voyager(e.date, e.lieu, e.zoom);
+    voyager(e.date || e.annee, e.lieu, e.zoom);
   }
   function fermerRecit() { recit.hidden = true; histoire = null; }
 

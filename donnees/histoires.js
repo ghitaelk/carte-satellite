@@ -1,6 +1,37 @@
 // Histoires : voyages guidés. Chaque étape : date [année, mois, jour], lieu [lat, lng], zoom, titre, texte.
+// Date approximative : « annee » (négatif = av. J.-C.) et « quand » (texte affiché) à la place de « date ».
 // Option « satellite » : étape à regarder sur les photos satellite d'archive (2014 et après).
 window.HISTOIRES = [
+  {
+    id: 'prophetes', titre: 'Sur les pas des prophètes', pays: 'SA', icone: '🕌',
+    resume: 'Ibrahim, Youssouf, Moussa, Dawoud et Soulayman, Issa, Mohammed : les lieux de leur histoire, selon les traditions et les historiens.',
+    etapes: [
+      {annee: -1800, quand: 'Vers 1800 av. J.-C. (date traditionnelle, incertaine)', lieu: [30.9626, 46.1031], zoom: 14, titre: 'Ibrahim (Abraham) quitte Ur',
+       texte: 'Selon la Bible, Abraham est originaire d\'Ur, une grande cité de Mésopotamie (aujourd\'hui en Irak), dont on voit encore la ziggourat. Le Coran raconte qu\'Ibrahim rejeta les idoles de son peuple pour adorer un Dieu unique.'},
+      {annee: -1750, quand: 'Vers 1750 av. J.-C. (selon la tradition)', lieu: [21.4225, 39.8262], zoom: 16, titre: 'Ibrahim et Ismaïl élèvent la Kaaba',
+       texte: 'Selon la tradition musulmane, Ibrahim et son fils Ismaïl bâtissent la Kaaba à La Mecque, premier lieu consacré au culte du Dieu unique. Le pèlerinage rappelle aussi Hajar (Agar) cherchant de l\'eau entre Safa et Marwa.'},
+      {annee: -1700, quand: 'Vers le XVIIe siècle av. J.-C. (selon la tradition)', lieu: [29.8447, 31.2508], zoom: 12, titre: 'Youssouf (Joseph) en Égypte',
+       texte: 'Vendu par ses frères, Youssouf devient l\'intendant du pays d\'Égypte, sauve le peuple de la famine et pardonne à sa famille. Le Coran lui consacre une sourate entière, « la plus belle des histoires ».'},
+      {annee: -1250, quand: 'Vers le XIIIe siècle av. J.-C. (datation des historiens, débattue)', lieu: [28.5394, 33.975], zoom: 13, titre: 'Moussa (Moïse) au mont Sinaï',
+       texte: 'Après la sortie d\'Égypte, Moïse reçoit la Loi sur une montagne du désert. La tradition la situe au Djebel Moussa, dans le Sinaï, au pied duquel se trouve le monastère Sainte-Catherine.'},
+      {annee: -970, quand: 'Vers 1000 - 930 av. J.-C.', lieu: [31.778, 35.2354], zoom: 16, titre: 'Dawoud (David) et Soulayman (Salomon) à Jérusalem',
+       texte: 'David fait de Jérusalem sa capitale ; son fils Salomon, réputé pour sa sagesse, y fait construire le premier Temple. Tous deux sont des prophètes et des rois dans le Coran.'},
+      {annee: -5, quand: 'Vers 6 - 4 av. J.-C.', lieu: [31.7043, 35.2073], zoom: 16, titre: 'La naissance d\'Issa (Jésus)',
+       texte: 'Jésus naît, selon les Évangiles, à Bethléem. Le Coran raconte sa naissance miraculeuse de Maryam (Marie), sous un palmier. Les historiens placent sa naissance quelques années avant le début de notre ère.'},
+      {annee: 30, quand: 'Vers 30 apr. J.-C.', lieu: [31.7784, 35.2296], zoom: 16, titre: 'Issa à Jérusalem',
+       texte: 'Jésus prêche en Galilée puis à Jérusalem. Pour les chrétiens, il y est crucifié puis ressuscite ; selon le Coran, il n\'a pas été crucifié mais élevé auprès de Dieu.'},
+      {annee: 570, quand: 'Vers 570', lieu: [21.4225, 39.8262], zoom: 15, titre: 'La naissance de Mohammed à La Mecque',
+       texte: 'Mohammed naît à La Mecque, dans la tribu de Quraych. Orphelin très jeune, il est élevé par son grand-père puis par son oncle Abou Talib, et devient un commerçant connu pour son honnêteté.'},
+      {annee: 610, quand: '610', lieu: [21.4576, 39.8612], zoom: 15, titre: 'La première révélation, dans la grotte de Hira',
+       texte: 'Selon la tradition musulmane, l\'ange Jibril (Gabriel) apparaît à Mohammed dans une grotte du mont Al-Nour, près de La Mecque : ce sont les premiers versets du Coran.'},
+      {date: [622, 7, 16], quand: '622 : l\'Hégire', lieu: [24.4672, 39.6111], zoom: 14, titre: 'L\'Hégire : le départ vers Médine',
+       texte: 'Persécutés à La Mecque, Mohammed et ses compagnons partent pour Yathrib, qui devient Médine, « la ville du Prophète ». Cette année marque le début du calendrier musulman.'},
+      {annee: 630, quand: '630', lieu: [21.4225, 39.8262], zoom: 16, titre: 'Le retour à La Mecque',
+       texte: 'Mohammed revient à La Mecque presque sans combat. Les idoles de la Kaaba sont détruites ; la ville devient le centre de l\'islam.'},
+      {date: [632, 6, 8], quand: '632', lieu: [24.4672, 39.6111], zoom: 16, titre: 'La mort du Prophète à Médine',
+       texte: 'Après son pèlerinage d\'adieu, Mohammed meurt à Médine, où il est enterré dans la mosquée du Prophète. En quelques décennies, l\'islam s\'étend de l\'Espagne à l\'Asie centrale.'}
+    ]
+  },
   {
     id: 'revolution', titre: 'La Révolution française', pays: 'FR', icone: '🇫🇷',
     resume: 'De la réunion des États généraux au coup d\'État de Bonaparte : dix ans qui changent la France.',
