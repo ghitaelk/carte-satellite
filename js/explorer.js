@@ -125,6 +125,7 @@
       <div class="rc-haut"><b>${esc(e.quand || texteDate(e.date))}</b>${e.satellite ? '<span>· 🛰️ photo satellite de l\'époque</span>' : ''}</div>
       <h2 class="rc-titre">${esc(e.titre)}</h2>
       <p class="rc-texte">${esc(e.texte)}</p>
+      ${h.source ? `<p class="qz-indice" style="font-size:12px">Source : ${h.lien ? `<a href="${esc(h.lien)}" target="_blank" rel="noopener">${esc(h.source)}</a>` : esc(h.source)}</p>` : ''}
       <div class="rc-nav"><button type="button" class="rc-av" ${etape ? '' : 'disabled'}>◀ Précédent</button>
         <button type="button" class="rc-ap b-principal">${der ? 'Terminer ✔' : 'Suivant ▶'}</button></div>`;
     recit.hidden = false;

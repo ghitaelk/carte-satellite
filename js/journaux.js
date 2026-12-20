@@ -44,7 +44,7 @@
   const scripts = new Map();
   const chargerScript = src => {
     if (!scripts.has(src)) scripts.set(src, new Promise(ok => {
-      const s = document.createElement('script'); s.src = src + '?v=20261220v';
+      const s = document.createElement('script'); s.src = src + '?v=20261220w';
       s.onload = () => ok(true); s.onerror = () => { scripts.delete(src); ok(false); };
       document.head.appendChild(s);
     }));
