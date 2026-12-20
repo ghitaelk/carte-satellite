@@ -28,6 +28,29 @@
   .pp button{margin-top:8px;padding:6px 10px;border:0;border-radius:6px;background:#1a73e8;color:#fff;cursor:pointer}
   .pp a{display:inline-block;margin-top:8px;color:#1a73e8}
 
+  /* ---------- Je voyage ---------- */
+  #t-voyage{background:#1a73e8!important;border-color:#1a73e8!important;font-weight:600}
+  #voyage{width:min(560px,94vw);max-height:92vh;border:0;border-radius:14px;padding:0;background:#11151c;color:#fff;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+  #voyage::backdrop{background:rgba(0,0,0,.5)}
+  #v-form{padding:16px 18px 18px;display:flex;flex-direction:column;gap:10px}
+  .v-tete{display:flex;align-items:center;justify-content:space-between}
+  .v-tete h2{margin:0;font-size:24px;color:#ffd400}
+  #v-fermer{font-size:26px;line-height:1;width:44px;height:44px;border:0;border-radius:8px;background:#1b212b;color:#fff;cursor:pointer}
+  .v-aide{margin:0;font-size:15px}
+  .v-note{margin:0;font-size:13px;color:#c9d1dc;background:#1b212b;border-radius:8px;padding:8px 10px}
+  .v-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+  .v-grille label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#c9d1dc}
+  .v-grille input,.v-grille select{font-size:16px;min-height:40px;padding:6px 8px;border:1px solid #2f3848;border-radius:8px;background:#1b212b;color:#fff;color-scheme:dark}
+  .v-grille .v-case{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:#fff}
+  .v-case input{width:20px;height:20px;min-height:0}
+  #v-creer{font:inherit;font-weight:600;min-height:44px;border:0;border-radius:8px;background:#ffd400;color:#11151c;cursor:pointer}
+  #v-creer:disabled{opacity:.5;cursor:wait}
+  #v-barre{width:100%;height:8px;accent-color:#ffd400}
+  #v-etat{margin:0;font-size:14px;color:#c9d1dc}
+  #v-sortie video{width:100%;border-radius:8px;background:#000}
+  .v-dl{display:inline-block;margin-top:8px;color:#11151c;background:#ffd400;padding:10px 14px;border-radius:8px;font-weight:600;text-decoration:none}
+  #voyage :focus-visible{outline:2px solid #4fa3ff;outline-offset:2px}
+
   /* ---------- Dans les journaux ---------- */
   .journaux{margin-top:10px;border-top:1px solid #e3e6ea;padding-top:8px;width:min(360px,72vw)}
   .jx-h{font-weight:600;font-size:14px;margin-bottom:6px}
@@ -109,6 +132,7 @@
     <div class="t-zoom">
       <button type="button" id="t-moins" title="Dézoomer dans le temps" aria-label="Dézoomer dans le temps">−</button>
       <button type="button" id="t-plus" title="Zoomer dans le temps" aria-label="Zoomer dans le temps">+</button>
+      <button type="button" id="t-voyage" title="Créer une vidéo satellite de la vue actuelle entre deux dates">Je voyage</button>
       <button type="button" id="t-auj">Aujourd'hui</button>
       <button type="button" id="t-bascule" aria-expanded="true">Masquer</button>
     </div>
@@ -129,6 +153,30 @@
   <div id="t-info"><span id="t-etat"></span><span class="t-legende">Glisser pour voyager · molette ou pincer pour zoomer<i></i>carte historique<i class="b"></i>archive satellite</span></div>
 </section>
 
+<dialog id="voyage" aria-labelledby="v-titre">
+  <form id="v-form">
+    <div class="v-tete"><h2 id="v-titre">Je voyage</h2><button type="button" id="v-fermer" aria-label="Fermer">×</button></div>
+    <p class="v-aide">Choisissez deux dates : le site fabrique une vidéo accélérée de la vue satellite, image après image.</p>
+    <p id="v-zone" class="v-note"></p>
+    <div class="v-grille">
+      <label>Date de début<input type="date" id="v-debut" required></label>
+      <label>Date de fin<input type="date" id="v-fin" required></label>
+      <label>Images
+        <select id="v-source"><option value="auto">Automatique (selon le zoom)</option><option value="nasa">Une image par jour (NASA, vue large)</option><option value="esri">Archives détaillées (Esri, vue zoomée)</option></select></label>
+      <label id="v-cadence-l">Fréquence
+        <select id="v-cadence"><option value="0">Automatique (365 images max.)</option><option value="1">Chaque jour</option><option value="2">Tous les 2 jours</option><option value="7">Chaque semaine</option><option value="30">Chaque mois</option></select></label>
+      <label>Vitesse
+        <select id="v-vitesse"><option value="4">Lente (4 images/s)</option><option value="8" selected>Normale (8 images/s)</option><option value="15">Rapide (15 images/s)</option><option value="25">Très rapide (25 images/s)</option></select></label>
+      <label class="v-case"><input type="checkbox" id="v-date" checked> Afficher la date sur la vidéo</label>
+    </div>
+    <p id="v-src-info" class="v-note"></p>
+    <button type="submit" id="v-creer">Créer la vidéo</button>
+    <progress id="v-barre" max="1" value="0"></progress>
+    <p id="v-etat" aria-live="polite"></p>
+    <div id="v-sortie"></div>
+  </form>
+</dialog>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <!-- Pays actuels et capitales : Natural Earth (domaine public) -->
 <script src="donnees/pays.js"></script>
@@ -140,5 +188,7 @@
 <!-- Faits divers et journaux du jour (Gallica) -->
 <script src="donnees/faits-divers.js"></script>
 <script src="js/journaux.js"></script>
+<!-- Je voyage : vidéo satellite entre deux dates -->
+<script src="js/voyage.js"></script>
 </body>
 </html>

@@ -426,6 +426,6 @@
   function hauteur() { document.documentElement.style.setProperty('--th', panneau.offsetHeight + 'px'); map.invalidateSize(); }
   new ResizeObserver(hauteur).observe(panneau);
 
-  window.Temps = {chercher, lire, date: () => centre};
+  window.Temps = {chercher, lire, date: () => centre, wayback: () => WAYBACK};
   taille(); majCarte();
 }
