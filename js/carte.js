@@ -29,6 +29,14 @@
     L.DomEvent.on(b,'click', e => { L.DomEvent.stop(e); map.locate({setView:true, maxZoom:18}); });
     return b; }});
   map.addControl(new Loc());
+
+  // Bouton « vue du monde » : revient à la carte entière et ferme la fiche ouverte
+  const Monde = L.Control.extend({options:{position:'topleft'}, onAdd(){
+    const b = L.DomUtil.create('button','leaflet-bar loc-btn monde-btn');
+    b.type = 'button'; b.title = 'Revenir à la vue du monde'; b.setAttribute('aria-label', 'Revenir à la vue du monde'); b.textContent = '🌍';
+    L.DomEvent.on(b,'click', e => { L.DomEvent.stop(e); if (window.Panneau) window.Panneau.fermer(); map.flyTo([30,10], 3, {duration:1.2}); });
+    return b; }});
+  map.addControl(new Monde());
   map.on('locationerror', () => alert('Position indisponible.'));
 
   // ---------- Outils ----------
