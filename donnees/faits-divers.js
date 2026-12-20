@@ -61,11 +61,30 @@ window.FAITS_DIVERS = {
 };
 
 // Journaux numérisés consultables au jour près (Gallica, BnF) : [titre, ark, première année, dernière année]
+// Archives de presse consultables par jour. Modèle : un identifiant Gallica (cb…) ou une adresse avec {Y} {MM} {DD} {mon}.
 window.JOURNAUX = {
   FR: [
     ['Journal des débats', 'cb39294634r', 1789, 1944],
     ['Le Figaro', 'cb34355551z', 1854, 1952],
+    ['Le Temps', 'cb34431794k', 1861, 1942],
     ['Le Petit Journal', 'cb32895690j', 1863, 1944],
-    ['Le Petit Parisien', 'cb34419111x', 1876, 1944]
+    ['Le Petit Parisien', 'cb34419111x', 1876, 1944],
+    ['Le Matin', 'cb328123058', 1884, 1944],
+    ["L'Humanité", 'cb327877302', 1904, 1944],
+    ['Le Monde', 'https://www.lemonde.fr/archives-du-monde/{DD}-{MM}-{Y}/', 1944, 9999]
+  ],
+  US: [
+    ['Journaux américains (Library of Congress)', 'https://www.loc.gov/collections/chronicling-america/?dates={Y}-{MM}-{DD}/{Y}-{MM}-{DD}', 1756, 1963]
+  ],
+  AT: [
+    ['Wiener Zeitung', 'https://anno.onb.ac.at/cgi-content/anno?aid=wrz&datum={Y}{MM}{DD}', 1703, 1939],
+    ['Neue Freie Presse', 'https://anno.onb.ac.at/cgi-content/anno?aid=nfp&datum={Y}{MM}{DD}', 1864, 1939]
+  ],
+  GB: [
+    ['The Guardian', 'https://www.theguardian.com/theguardian/{Y}/{mon}/{DD}', 1999, 9999]
   ]
 };
+// Presse internationale, proposée pour tous les pays
+window.JOURNAUX_MONDE = [
+  ['The New York Times', 'https://www.nytimes.com/sitemap/{Y}/{MM}/{DD}/', 1851, 9999]
+];

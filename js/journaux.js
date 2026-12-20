@@ -26,17 +26,25 @@
     return `${Math.round(abs / 365.25)} ans ${sens} votre date`;
   }
 
-  // Liens vers les numéros d'un jour donné sur Gallica
+  // Liens vers les journaux d'un jour donné (Gallica, Le Monde, Library of Congress, ANNO, New York Times…)
+  const MOIS_EN = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  function adresse(modele, j) {
+    if (/^cb\w+$/.test(modele)) return `https://gallica.bnf.fr/ark:/12148/${modele}/date${code(j)}`;
+    const p = n => String(n).padStart(2, '0');
+    return modele.replace(/\{Y\}/g, j.y).replace(/\{MM\}/g, p(j.m)).replace(/\{DD\}/g, p(j.d)).replace(/\{mon\}/g, MOIS_EN[j.m - 1]);
+  }
   function liensJournaux(iso, j) {
-    return (window.JOURNAUX?.[iso] || []).filter(([, , a, b]) => j.y >= a && j.y <= b)
-      .map(([titre, ark]) => `<a href="https://gallica.bnf.fr/ark:/12148/${ark}/date${code(j)}" target="_blank" rel="noopener">${esc(titre)}</a>`);
+    const fin = new Date(); const passe = j.y < fin.getFullYear() || (j.y === fin.getFullYear() && j.m * 40 + j.d < (fin.getMonth() + 1) * 40 + fin.getDate());
+    if (!passe) return [];
+    return [...(window.JOURNAUX?.[iso] || []), ...(window.JOURNAUX_MONDE || [])].filter(([, , a, b]) => j.y >= a && j.y <= b)
+      .map(([titre, modele]) => `<a href="${esc(adresse(modele, j))}" target="_blank" rel="noopener">${esc(titre)}</a>`);
   }
 
   // ---------- Données : événements du jour (Wikidata, par pays) + faits divers choisis à la main ----------
   const scripts = new Map();
   const chargerScript = src => {
     if (!scripts.has(src)) scripts.set(src, new Promise(ok => {
-      const s = document.createElement('script'); s.src = src + '?v=20261220n';
+      const s = document.createElement('script'); s.src = src + '?v=20261220o';
       s.onload = () => ok(true); s.onerror = () => { scripts.delete(src); ok(false); };
       document.head.appendChild(s);
     }));
@@ -129,7 +137,7 @@
         html += `<div class="jx-nav"><button type="button" data-k="${esc(avantJ || '')}" ${avantJ ? '' : 'disabled'}>◀ Précédent</button>
           <button type="button" data-k="${esc(apresJ || '')}" ${apresJ ? '' : 'disabled'}>Suivant ▶</button></div>`;
         const presse = liensJournaux(iso, lendemain(choix)), duJourG = liensJournaux(iso, choix);
-        if (duJourG.length) html += `<div class="jx-l">Les journaux du ${esc(texte(choix))} sur Gallica : ${duJourG.join(' · ')}</div>`;
+        if (duJourG.length) html += `<div class="jx-l">Lire les journaux du ${esc(texte(choix))} : ${duJourG.join(' · ')}</div>`;
         if (presse.length) html += `<div class="jx-l">La presse du lendemain : ${presse.join(' · ')}</div>`;
         html += '<p class="pt-src">Événements de Wikidata et Wikipédia, du plus connu au moins connu (nombre de Wikipédias qui en parlent).</p>';
         bloc.innerHTML = html;
