@@ -2,9 +2,10 @@
 // Il ne revient pas ensuite (mémorisé dans le navigateur) ; le bouton « Guide » des options le rejoue.
 {
   const ETAPES = [
-    {cible: '#q', titre: 'Cherchez un lieu', texte: 'Tapez une ville, un monument ou une adresse : la carte satellite vous y emmène.'},
+    {cible: '#q', titre: 'Où et quand ?', texte: 'Tapez un lieu, une date, ou les deux : « Paris 1789 », « Maroc XIXe siècle », « Tour Eiffel ». La carte et la frise vous y emmènent.'},
     {cible: '#t-frise', titre: 'Voyagez dans le temps', texte: 'Faites glisser la frise (ou utilisez les flèches ← → du clavier) : les frontières, les photos satellite et les événements changent avec la date.'},
-    {cible: '#map', titre: 'Cliquez sur un pays', texte: 'La carte zoome sur le pays et sa fiche s\'ouvre (journaux du jour, portraits). Cliquez encore pour zoomer sur la ville, puis sur le quartier.', centre: true}
+    {cible: '#map', titre: 'Cliquez sur un pays', texte: 'La carte zoome sur le pays et sa fiche s\'ouvre : ce qui s\'est passé à cette date, portraits. Cliquez encore pour zoomer sur la ville, puis sur le quartier.', centre: true},
+    {cible: '#b-histoires', titre: 'Suivez une histoire', texte: 'Des voyages guidés (Révolution française, Maroc, Berlin, Dubaï…). Dans « Plus d\'options » : un quiz et votre carnet d\'explorateur.'}
   ];
   const CLE = 'carte-satellite-guide-vu';
   let bulle = null, anneau = null, i = 0;

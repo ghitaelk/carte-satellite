@@ -9,7 +9,10 @@ Carte du monde en vue satellite, zoomable jusqu'au niveau de la rue, avec une **
 - Fiche pays dans un panneau (onglets Infos, Journaux, Portraits) ; cliquer zoome sur le pays, puis la ville, le quartier, la rue.
 - Frise allégée (« Plus d'options »), flèches ← → du clavier pour changer de jour, bouton 🎲 « Surprends-moi ».
 - Avant / après : un curseur à faire glisser pour comparer deux photos satellite du même endroit.
-- Petit guide en 3 bulles à la première visite (bouton « ❓ Guide » pour le revoir).
+- Petit guide à la première visite (bouton « ❓ Guide » pour le revoir).
+- Barre « Où et quand ? » : « Paris 1789 », « Maroc XIXe siècle »… ; fil d'Ariane Monde › Continent › Pays › Ville · date.
+- 📖 Histoires (voyages guidés : Révolution française, Maroc, Berlin, Dubaï vu du ciel), 🎯 Quiz (où ? quand ?) et 🏅 carnet d'explorateur (pays explorés, badges, gardé sur l'appareil).
+- Style « carnet d'explorateur » : papier crème, encre brune, or.
 - Noms des villes, villages, quartiers et monuments (dès le zoom 6), et des rues quand on zoome de près.
 
 ## Ce qu'on peut faire

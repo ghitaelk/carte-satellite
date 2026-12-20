@@ -44,7 +44,7 @@
   const scripts = new Map();
   const chargerScript = src => {
     if (!scripts.has(src)) scripts.set(src, new Promise(ok => {
-      const s = document.createElement('script'); s.src = src + '?v=20261220t';
+      const s = document.createElement('script'); s.src = src + '?v=20261220u';
       s.onload = () => ok(true); s.onerror = () => { scripts.delete(src); ok(false); };
       document.head.appendChild(s);
     }));
@@ -108,6 +108,16 @@
       <p class="jx-src">Source : <a class="jx-w" href="${lien}" target="_blank" rel="noopener">${e.article ? 'Wikipédia, « ' + esc(e.article) + ' »' : e.q ? 'Wikidata' : 'recherche Wikipédia'}</a></p>
     </article>`;
   }
+  // « Lire la suite » quand le résumé est coupé
+  function suite(a) {
+    const r = a.querySelector('.jx-r'); if (!r || a.querySelector('.jx-suite') || r.classList.contains('ouvert')) return;
+    requestAnimationFrame(() => {
+      if (r.scrollHeight <= r.clientHeight + 2 || a.querySelector('.jx-suite')) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'jx-suite'; b.textContent = 'Lire la suite';
+      b.onclick = ev => { ev.stopPropagation(); const o = r.classList.toggle('ouvert'); b.textContent = o ? 'Réduire' : 'Lire la suite'; };
+      r.after(b);
+    });
+  }
   // Complète un article avec le résumé Wikipédia (quelques lignes), son image et la source exacte
   function enrichir(bloc, e) {
     const a = [...bloc.querySelectorAll('article.jx')].find(x => x.dataset.cle === e.cle && x.dataset.t === e.titre); if (!a) return;
@@ -122,7 +132,9 @@
       }
       const src = r?.thumbnail?.source || (e.image ? imageCommons(e.image) : '');
       if (src) montrerImage(src);
+      suite(a);
     });
+    suite(a);
   }
 
   // Échelle de la frise : un jour, une année ou un siècle, selon le zoom dans le temps

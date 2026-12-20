@@ -194,36 +194,54 @@
   // ---------- Recherche de lieux (OpenStreetMap Nominatim) ----------
   const form = document.getElementById('bar'), q = document.getElementById('q'), res = document.getElementById('results');
   const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  // « Où et quand ? » : on sépare la date (à la fin ou au début) du lieu. « Paris 1789 », « Maroc XIXe siècle », « 1789 »…
+  function decouper(s) {
+    const mots = s.split(/\s+/);
+    if (!window.Temps) return {lieu: s, quand: ''};
+    for (let k = mots.length; k >= 1; k--) {
+      const fin = mots.slice(-k).join(' '), debut = mots.slice(0, k).join(' ');
+      if (window.Temps.lire(fin, true)) return {lieu: mots.slice(0, -k).join(' '), quand: fin};
+      if (window.Temps.lire(debut, true)) return {lieu: mots.slice(k).join(' '), quand: debut};
+    }
+    return {lieu: s, quand: ''};
+  }
+  function allerPays(l) {
+    map.flyToBounds(l.getBounds(), {duration:1.5, maxZoom:12, ...marges()});
+    if (epoque === 'moderne') map.once('moveend', () => select(l));
+  }
   form.addEventListener('submit', async e => {
     e.preventDefault();
-    const s = q.value.trim(); if (!s) return;
-    // Une date ou une période tapée ici est envoyée à la frise du temps
-    if (window.Temps && window.Temps.chercher(s, true)) { res.style.display = 'none'; return; }
+    const s0 = q.value.trim(); if (!s0) return;
+    const {lieu, quand} = decouper(s0);
+    const s = lieu.replace(/[\s,]+(en|a|à|au|aux|le|la|les|dans)$/i, '').replace(/^(en|a|à|au|aux)\s+/i, '').trim();
+    if (quand) window.Temps.chercher(quand, true);
+    if (!s) { res.style.display = 'none'; return; }
     res.style.display = 'block'; res.textContent = 'Recherche…';
     const loc = [];
     pays.eachLayer(l => { if (norm(l.feature.properties.n).includes(norm(s))) loc.push(l); });
+    // Nom exact d'un pays : on y va directement
+    const exact = loc.find(l => norm(l.feature.properties.n) === norm(s));
+    if (exact) { res.style.display = 'none'; allerPays(exact); return; }
     let data = [];
     try {
       const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=fr&q=' + encodeURIComponent(s));
       data = await r.json();
     } catch { if (!loc.length) { res.textContent = 'Erreur de recherche'; return; } }
+    const allerA = p => { const [s1,n1,w1,e1] = p.boundingbox.map(Number); map.flyToBounds([[s1,w1],[n1,e1]], {maxZoom:18, duration:2}); res.style.display = 'none'; };
+    // Avec une date, on va tout de suite au premier lieu trouvé
+    if (quand && data.length && !loc.length) { allerA(data[0]); return; }
     res.innerHTML = '';
     loc.slice(0,4).forEach(l => {
       const p = l.feature.properties, d = document.createElement('div');
       d.textContent = flag(p.iso) + '  ' + p.n + ' (pays actuel)';
-      d.onclick = () => { res.style.display = 'none'; map.flyToBounds(l.getBounds(), {duration:1.5, maxZoom:12});
-        if (epoque === 'moderne') map.once('moveend', () => select(l)); };
+      d.onclick = () => { res.style.display = 'none'; allerPays(l); };
       res.appendChild(d);
     });
-    if (!data.length && !loc.length) { res.textContent = 'Aucun résultat'; return; }
+    if (!data.length && !loc.length) { res.textContent = quand ? 'Lieu introuvable (la date a bien été choisie)' : 'Aucun résultat'; return; }
     data.forEach(p => {
       const d = document.createElement('div');
       d.textContent = p.display_name;
-      d.onclick = () => {
-        const [s1,n1,w1,e1] = p.boundingbox.map(Number);
-        map.flyToBounds([[s1,w1],[n1,e1]], {maxZoom:18, duration:2});
-        res.style.display = 'none';
-      };
+      d.onclick = () => allerA(p);
       res.appendChild(d);
     });
   });
@@ -235,5 +253,10 @@
     if (trouve) select(trouve);
     return !!trouve;
   }
-  window.Carte = {map, canvas, esc, element, options, cliquer, annoncer, marges, ficheOuverte, iso: () => isoOuvert, ouvrirPays, etiquette, surligner, afficherModerne, afficherHistorique};
+  function couchePays(iso) { let t = null; pays.eachLayer(l => { if (l.feature.properties.iso === iso) t = l; }); return t; }
+  // Quiz : cacher les noms (pays, capitales, villes) pour ne pas donner la réponse
+  function masquerNoms(oui) {
+    [grpNoms, grpCapitales, labels, roads].forEach(g => oui ? map.removeLayer(g) : map.addLayer(g));
+  }
+  window.Carte = {flag, CONT, couchePays, allerPays, masquerNoms, map, canvas, esc, element, options, cliquer, annoncer, marges, ficheOuverte, iso: () => isoOuvert, ouvrirPays, etiquette, surligner, afficherModerne, afficherHistorique};
 }

@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Carte satellite du monde</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap">
 <style>
   :root{--th:150px}
   *{box-sizing:border-box;min-width:0}
@@ -41,7 +43,7 @@
 
   .jx-img img{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:8px;margin:6px 0}
   .jx-src{font-size:12px;color:#666;margin:4px 0 0}.jx-petit{margin-top:8px}.jx-petit h4{font-size:14px}.jx-petit .jx-r{-webkit-line-clamp:3}
-  .jx-r{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+  .jx-r{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
   .jx-aussi,.jx-note{font-size:12px;color:#555;margin:6px 0}
   .jx-s{font-weight:600;font-size:13px;color:#1a73e8;margin:12px 0 4px}
   .gd-anneau{position:fixed;z-index:2000;pointer-events:none;box-shadow:0 0 0 3px #ffd400,0 0 0 9999px rgba(0,0,0,.35);transition:all .3s}
@@ -174,16 +176,115 @@
   #temps.replie > :not(.t-haut){display:none}
   #temps.replie .t-haut > :not(.t-zoom), #temps.replie .t-zoom > :not(#t-bascule){display:none}
   @media(max-width:600px){#t-precis{flex-wrap:nowrap;gap:4px}#t-precis>*{min-width:0}#t-jour{width:3.6em}#t-mois{flex:1 1 5em}#t-annee{width:4.6em!important}#t-ere{width:4.2em}#t-precis button{flex:0 0 auto!important;padding:4px 10px}.t-haut #t-date{flex:1 1 100%}#t-precis > span{display:none}#t-precis select,#t-precis input{padding:4px 4px}#t-annee{width:5.5em}#t-precis button{flex:1}#t-date{min-width:0;width:100%}#t-date b{font-size:22px}.t-legende{display:none}#t-frise{height:84px}}
+
+  /* =========================================================
+     Identité « carnet d'explorateur » : papier crème, encre brune, or, rouge de carnet
+     ========================================================= */
+  :root{--papier:#f7f0e0;--papier2:#efe4cb;--trait:#d8c7a0;--encre:#2e1f12;--encre2:#5a4632;--or:#e3b14f;--or-fonce:#a8761c;--rouge:#a83a24;--nuit:#1e160f;--nuit2:#2b2016;--nuit3:#3d2e1f}
+  .titre-carnet,#pn-titre,.gd-bulle h3,.v-tete h2,.dl-tete h2,.rc-titre,.qz-q{font-family:Fraunces,Georgia,"Times New Roman",serif}
+  #bar input{background:#fffaf0;color:var(--encre);border:1px solid var(--trait)}
+  #bar input::placeholder{color:#8a7a62}
+  #bar button{background:var(--nuit);color:var(--or);font-weight:600}
+  #bar #partager,#bar #b-histoires{background:#fffaf0;color:var(--encre);border:1px solid var(--trait)}
+  #results{background:var(--papier);color:var(--encre)}#results div{border-bottom-color:var(--trait)}#results div:hover{background:var(--papier2)}
+  .loc-btn{background:#fffaf0;color:var(--encre)}
+  #toast{background:var(--nuit);color:#fff;border:1px solid var(--or)}
+  #photo,#info{background:rgba(30,22,15,.82)}#photo b{color:var(--or)}
+  /* Frise */
+  #temps{background:var(--nuit);border-top:2px solid var(--or-fonce)}
+  #t-date b{color:var(--or);font-family:Fraunces,Georgia,serif}
+  #temps button{background:var(--nuit2);border-color:var(--nuit3)}
+  #temps button:hover{background:var(--nuit3)}
+  #t-form input,#t-precis select,#t-precis input{background:var(--nuit2);border-color:var(--nuit3)}
+  #t-form button,#t-precis button{background:var(--or)!important;border-color:var(--or)!important;color:var(--nuit)!important}
+  #t-voyage{background:var(--rouge)!important;border-color:var(--rouge)!important}
+  #t-opts[aria-expanded="true"]{background:var(--nuit3)}
+  #t-info{color:#cdbfa6}.t-legende{color:#a8977c}
+  /* Panneau */
+  #panneau{background:var(--papier);color:var(--encre);border:1px solid var(--trait)}
+  #pn-fermer{background:var(--papier2);color:var(--encre)}
+  .pn-onglets{border-bottom-color:var(--trait)}
+  .pn-onglets button{color:var(--encre2)!important}
+  .pn-onglets button[aria-selected="true"]{color:var(--rouge)!important;border-bottom-color:var(--rouge)!important}
+  .pp button{background:var(--encre2)}.pp a{color:var(--rouge)}
+  .pn-table td{border-bottom-color:var(--trait)}.pn-table td:first-child,.pp td:first-child{color:var(--encre2)}
+  .jx{background:#fffaf0;border-color:var(--trait)}
+  .jx-s,.pt-s,.gd-n{color:var(--rouge)}
+  .pt img,.pt-sans,.pt-vide p{background:var(--papier2)}
+  /* Guide */
+  .gd-bulle,.gd-bulle::after{background:var(--papier)}.gd-bulle{color:var(--encre);border:1px solid var(--trait)}
+  .gd-ok{background:var(--rouge)!important}.gd-passer{background:var(--papier2)!important;color:var(--encre)!important}
+  .gd-anneau{box-shadow:0 0 0 3px var(--or),0 0 0 9999px rgba(20,12,5,.4)}
+  /* Lire la suite */
+  .jx-r.ouvert{-webkit-line-clamp:unset;display:block}
+  .pp .jx-suite{background:none;color:var(--rouge);padding:2px 0;margin:2px 0 0;font-size:12.5px;font-weight:600;text-decoration:underline}
+  /* Fil d'Ariane */
+  #fil{position:absolute;z-index:999;top:60px;left:56px;max-width:calc(100% - 68px);display:flex;flex-wrap:wrap;align-items:center;gap:2px;background:rgba(247,240,224,.94);color:var(--encre);border:1px solid var(--trait);border-radius:10px;padding:4px 8px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  #fil[hidden]{display:none}
+  #fil button{border:0;background:none;color:var(--encre);font:inherit;padding:3px 4px;border-radius:6px;cursor:pointer}
+  #fil button:hover{background:var(--papier2)}#fil .sep{color:#a08a68}#fil .quand{color:var(--rouge);font-weight:600;margin-left:4px}
+  body.avec-panneau #fil{max-width:calc(100% - 480px)}
+  /* Carte de récit (Histoires) et de quiz */
+  .carte-rc{position:absolute;z-index:1300;left:10px;bottom:calc(var(--th) + 10px);width:min(420px,calc(100% - 20px));background:var(--papier);color:var(--encre);border:1px solid var(--trait);border-radius:14px;box-shadow:0 6px 28px rgba(0,0,0,.5);padding:14px 16px 12px;display:flex;flex-direction:column;gap:8px;max-height:calc(100% - var(--th) - 90px);overflow:auto}
+  .carte-rc[hidden]{display:none}
+  .rc-haut{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--encre2)}
+  .rc-haut b{color:var(--rouge)}.rc-haut .rc-x{margin-left:auto}
+  .rc-titre{margin:0;font-size:20px;line-height:1.2}
+  .rc-texte{margin:0;font-size:14.5px;line-height:1.5}
+  .rc-img{width:100%;max-height:170px;object-fit:cover;border-radius:8px}
+  .rc-barre{height:4px;border-radius:2px;background:var(--papier2);overflow:hidden}.rc-barre i{display:block;height:100%;background:var(--or-fonce);transition:width .3s}
+  .rc-nav{display:flex;gap:8px}
+  .carte-rc button,.dl button{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border:1px solid var(--trait);border-radius:10px;background:#fffaf0;color:var(--encre);cursor:pointer}
+  .carte-rc button:hover,.dl button:hover{background:var(--papier2)}
+  .carte-rc .b-principal,.dl .b-principal{background:var(--rouge);border-color:var(--rouge);color:#fff;font-weight:600}
+  .carte-rc .b-principal:hover,.dl .b-principal:hover{background:#8c2f1c}
+  .rc-x{width:36px;min-height:36px!important;padding:0!important;border-radius:50%!important;font-size:20px!important}
+  .carte-rc button:focus-visible,.dl button:focus-visible,#fil button:focus-visible{outline:3px solid var(--or-fonce);outline-offset:2px}
+  .qz-choix{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .qz-choix button{min-height:48px!important;text-align:left;line-height:1.2}
+  .qz-choix button.bon{background:#2f7a3a!important;border-color:#2f7a3a!important;color:#fff!important}
+  .qz-choix button.faux{background:var(--rouge)!important;border-color:var(--rouge)!important;color:#fff!important}
+  .qz-q{margin:0;font-size:19px}.qz-indice{margin:0;font-size:14px;color:var(--encre2)}
+  .qz-res{margin:0;font-size:14px}
+  /* Boîtes de dialogue (Histoires, Quiz, Carnet) */
+  .dl{width:min(620px,94vw);max-height:90vh;border:1px solid var(--trait);border-radius:16px;padding:0;background:var(--papier);color:var(--encre);box-shadow:0 10px 40px rgba(0,0,0,.6)}
+  .dl::backdrop{background:rgba(20,12,5,.55)}
+  .dl-corps{padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px}
+  .dl-tete{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .dl-tete h2{margin:0;font-size:24px}
+  .dl-intro{margin:0;color:var(--encre2)}
+  .dl-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+  .dl-liste button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px 14px!important;min-height:0!important;height:100%}
+  .dl-liste b{font-family:Fraunces,Georgia,serif;font-size:17px}.dl-liste span{font-size:13px;color:var(--encre2)}
+  .dl-liste .fait{border-color:var(--or-fonce);box-shadow:inset 0 0 0 1px var(--or-fonce)}
+  .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+  .badge{border:1px solid var(--trait);border-radius:12px;padding:10px;text-align:center;background:#fffaf0}
+  .badge i{display:block;font-style:normal;font-size:32px}.badge b{display:block;font-size:14px}.badge span{font-size:12px;color:var(--encre2)}
+  .badge.verrou{opacity:.45;filter:grayscale(1)}
+  body.quiz-ou #fil,body.quiz-ou #panneau{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .drapeaux{font-size:24px;line-height:1.5;word-break:break-word}
+  @media (max-width:700px){
+    .carte-rc{left:0;right:0;width:auto;bottom:var(--th);border-radius:16px 16px 0 0;max-height:min(60vh,calc(100% - var(--th) - 70px))}
+    #fil{top:58px;left:56px;max-width:calc(100% - 66px);font-size:12px}
+    body.avec-panneau #fil{display:none}
+    #bar #b-histoires .txt{display:none}#bar #b-histoires{padding:0 12px}
+    #temps button{min-height:44px}
+  }
 </style>
 </head>
 <body>
 <div id="map"><div id="cmp-ligne" hidden role="slider" tabindex="0" aria-label="Séparation avant / après" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><div class="cmp-poignee" aria-hidden="true">⟷</div></div></div>
 <form id="bar">
-  <input id="q" type="search" placeholder="Rechercher un lieu (ex : Tour Eiffel, Marrakech…)" autocomplete="off" aria-label="Rechercher un lieu">
+  <input id="q" type="search" placeholder="Où et quand ? (ex : Paris 1789, Maroc XIXe siècle)" autocomplete="off" aria-label="Où et quand ? Un lieu, une date, ou les deux">
   <button type="submit">Aller</button>
+  <button type="button" id="b-histoires" title="Des voyages guidés dans l'histoire"><span aria-hidden="true">📖</span><span class="txt"> Histoires</span></button>
   <button type="button" id="partager" title="Copier le lien de cette vue (lieu, zoom, date)" aria-label="Partager"><span aria-hidden="true">🔗</span><span class="txt"> Partager</span></button>
 </form>
+<nav id="fil" aria-label="Vous êtes ici" hidden></nav>
 <div id="toast" role="status" hidden></div>
+<section id="recit" class="carte-rc" hidden aria-live="polite" aria-label="Histoire"></section>
+<section id="quiz" class="carte-rc" hidden aria-live="polite" aria-label="Quiz"></section>
 <div id="cmp" hidden role="group" aria-label="Comparer deux dates">
   <label><span>Avant</span><select id="cmp-avant"></select><small id="cmp-date-a"></small></label>
   <label><span>Après</span><select id="cmp-apres"></select><small id="cmp-date-b"></small></label>
@@ -235,6 +336,8 @@
       <button type="button" id="t-voyage" title="Créer une vidéo satellite de la vue actuelle entre deux dates">🎬 Je voyage</button>
       <button type="button" id="t-guide">❓ Guide</button>
       <button type="button" id="t-compare" title="Comparer deux dates sur le même endroit">↔ Avant / après</button>
+      <button type="button" id="t-quiz">🎯 Quiz</button>
+      <button type="button" id="t-carnet">🏅 Mon carnet</button>
     </div>
   </div>
   <div class="t-cadre">
@@ -268,23 +371,40 @@
   </form>
 </dialog>
 
+<dialog id="d-histoires" class="dl" aria-labelledby="dh-titre"><div class="dl-corps">
+  <div class="dl-tete"><h2 id="dh-titre">📖 Histoires</h2><button type="button" class="rc-x" data-fermer aria-label="Fermer">×</button></div>
+  <p class="dl-intro">Des voyages guidés : à chaque étape, la carte vole vers le lieu et la frise va à la date.</p>
+  <div class="dl-liste" id="dh-liste"></div></div></dialog>
+<dialog id="d-quiz" class="dl" aria-labelledby="dq-titre"><div class="dl-corps">
+  <div class="dl-tete"><h2 id="dq-titre">🎯 Quiz</h2><button type="button" class="rc-x" data-fermer aria-label="Fermer">×</button></div>
+  <p class="dl-intro">10 questions. Les bonnes réponses remplissent votre carnet d'explorateur.</p>
+  <div class="dl-liste">
+    <button type="button" data-quiz="ou"><b>🗺️ Où sommes-nous ?</b><span>La carte vous montre un pays vu du ciel, sans son nom : lequel est-ce ?</span><span class="dq-score" data-s="ou"></span></button>
+    <button type="button" data-quiz="quand"><b>⏳ En quelle année ?</b><span>Un événement célèbre : retrouvez son année.</span><span class="dq-score" data-s="quand"></span></button>
+  </div></div></dialog>
+<dialog id="d-carnet" class="dl" aria-labelledby="dc-titre"><div class="dl-corps">
+  <div class="dl-tete"><h2 id="dc-titre">🏅 Mon carnet d'explorateur</h2><button type="button" class="rc-x" data-fermer aria-label="Fermer">×</button></div>
+  <div id="dc-corps"></div></div></dialog>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <!-- Pays actuels et capitales : Natural Earth (domaine public) -->
-<script src="donnees/pays.js?v=20261220t"></script>
-<script src="donnees/noms-historiques.js?v=20261220t"></script>
-<script src="js/carte.js?v=20261220t"></script>
-<script src="js/temps.js?v=20261220t"></script>
+<script src="donnees/pays.js?v=20261220u"></script>
+<script src="donnees/noms-historiques.js?v=20261220u"></script>
+<script src="js/carte.js?v=20261220u"></script>
+<script src="js/temps.js?v=20261220u"></script>
 <!-- Portraits (Wikidata / Wikimedia Commons), données chargées à la demande -->
-<script src="donnees/noms-commons.js?v=20261220t"></script>
-<script src="js/portraits.js?v=20261220t"></script>
+<script src="donnees/noms-commons.js?v=20261220u"></script>
+<script src="js/portraits.js?v=20261220u"></script>
 <!-- Faits divers et journaux du jour (Gallica) -->
-<script src="donnees/faits-divers.js?v=20261220t"></script>
-<script src="js/journaux.js?v=20261220t"></script>
+<script src="donnees/faits-divers.js?v=20261220u"></script>
+<script src="js/journaux.js?v=20261220u"></script>
 <!-- Je voyage : vidéo satellite entre deux dates -->
-<script src="js/panneau.js?v=20261220t"></script>
-<script src="js/voyage.js?v=20261220t"></script>
-<script src="js/partage.js?v=20261220t"></script>
-<script src="js/compare.js?v=20261220t"></script>
-<script src="js/guide.js?v=20261220t"></script>
+<script src="js/panneau.js?v=20261220u"></script>
+<script src="js/voyage.js?v=20261220u"></script>
+<script src="js/partage.js?v=20261220u"></script>
+<script src="js/compare.js?v=20261220u"></script>
+<script src="donnees/histoires.js?v=20261220u"></script>
+<script src="js/explorer.js?v=20261220u"></script>
+<script src="js/guide.js?v=20261220u"></script>
 </body>
 </html>
