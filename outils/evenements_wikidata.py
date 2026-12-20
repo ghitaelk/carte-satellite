@@ -159,6 +159,12 @@ def main():
         if a % 25 == 0 or a > 1900:
             log(f'année {a} : {len(ev)} événements, total {len(tous)}')
     log('événements :', len(tous))
+    # Allège : un événement cité par une seule Wikipédia n'est gardé que si sa date en a moins de 3
+    par_date = {}
+    for q, (j, sl) in tous.items():
+        par_date[j] = par_date.get(j, 0) + 1
+    tous = {q: v for q, v in tous.items() if v[1] >= 2 or par_date[v[0]] < 3}
+    log('après tri :', len(tous))
 
     qids = sorted(tous)
     det = {}
