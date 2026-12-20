@@ -5,7 +5,7 @@
   let chargement = null;
   const charger = () => chargement ||= new Promise((ok, ko) => {
     const s = document.createElement('script');
-    s.src = 'donnees/portraits.js?v=20261220g';
+    s.src = 'donnees/portraits.js?v=20261220h';
     s.onload = () => window.PORTRAITS ? ok(window.PORTRAITS) : ko();
     s.onerror = () => { chargement = null; ko(); };
     document.head.appendChild(s);
@@ -71,29 +71,104 @@
   }
   const vide = (titre, msg) => `<figure class="pt pt-vide"><div class="pt-t">${esc(titre)}</div><p>${esc(msg)}</p></figure>`;
 
+  // ---------- Tenues traditionnelles (Wikimedia Commons, demandé en direct par le navigateur) ----------
+  // Catégorie « Traditional clothing of <pays> » et ses sous-catégories (kimono, caftan, dirndl…),
+  // une recherche pour les femmes et une pour les hommes ; on garde la photo la plus proche de la date.
+  const COMMONS = 'https://commons.wikimedia.org/w/api.php';
+  const api = p => fetch(COMMONS + '?' + new URLSearchParams({...p, format: 'json', formatversion: '2', origin: '*'}))
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  const MOTS = {f: 'woman OR women OR girl OR girls OR bride OR femme OR femmes', h: 'man OR men OR boy OR boys OR groom OR homme OR hommes'};
+  const FEMME = /\b(women|woman|girls?|female|bride|mother|lady|ladies|femmes?|fille|frau|frauen|mujer(es)?|donna|donne|mulher|kvinna|kobieta)\b/i;
+  const HOMME = /\b(men|man|boys?|male|groom|father|gentleman|hommes?|garçon|mann|männer|hombres?|uomo|uomini|homem|mężczyzna)\b/i;
+  const OBJET = /\b(dolls?|stamps?|museum|mus[ée]e|mannequins?|coins?|banknotes?|patterns?|embroider\w*|fabrics?|textiles?|shoes?|boots?|jewel\w*|close-?up|detail|sewing|exhibition|exposition|figurines?|statues?|sculptures?|logo|map|carte postale vierge)\b/i;
+  const texte = h => (h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const cacheTenues = new Map();
+
+  async function categorie(iso) {
+    const noms = (window.NOMS_COMMONS || {})[iso] || [];
+    const titres = noms.flatMap(n => [`Category:Traditional clothing of ${n}`, `Category:Traditional clothing of the ${n}`]);
+    if (!titres.length) return null;
+    const r = await api({action: 'query', prop: 'categoryinfo', titles: titres.join('|')});
+    const ok = new Set((r.query?.pages || []).filter(p => !p.missing && (p.categoryinfo?.size || 0) > 0).map(p => p.title));
+    return titres.find(t => ok.has(t)) || null;
+  }
+  async function photos(cat, sexe) {
+    const nom = cat.slice(9), p = {action: 'query', generator: 'search', gsrnamespace: '6', gsrlimit: '50',
+      gsrsearch: `deepcat:"${nom}" ${MOTS[sexe]} filetype:bitmap -doll -stamp -mannequin`,
+      prop: 'imageinfo', iiprop: 'url|size|extmetadata', iiurlwidth: '330',
+      iiextmetadatafilter: 'DateTimeOriginal|ImageDescription|ObjectName', iiextmetadatalanguage: 'fr'};
+    let r = await api(p);
+    // Catégorie trop grande pour « deepcat » : on cherche dans la catégorie elle-même
+    if (!r.query?.pages?.length) { p.gsrsearch = p.gsrsearch.replace('deepcat:', 'incategory:'); r = await api(p); }
+    const autre = sexe === 'f' ? HOMME : FEMME, meme = sexe === 'f' ? FEMME : HOMME;
+    return (r.query?.pages || []).map(pg => {
+      const ii = pg.imageinfo?.[0]; if (!ii || !ii.thumburl) return null;
+      const m = ii.extmetadata || {}, titre = pg.title.slice(5);
+      const desc = texte(m.ObjectName?.value) || texte(m.ImageDescription?.value);
+      const tout = titre + ' ' + desc;
+      if (OBJET.test(tout) || ii.width < 300 || ii.height < 300) return null;
+      if (autre.test(tout) && !meme.test(tout)) return null;                 // c'est l'autre sexe
+      const an = (texte(m.DateTimeOriginal?.value) + ' ' + titre).match(/\b(18[4-9]\d|19\d\d|20[0-2]\d)\b/);
+      return {url: ii.thumburl, page: ii.descriptionurl, an: an ? +an[1] : 0, rang: pg.index || 99,
+              portrait: ii.height >= ii.width * 0.9, legende: (desc || titre.replace(/\.[a-z]+$/i, '').replace(/_/g, ' ')).slice(0, 110)};
+    }).filter(Boolean);
+  }
+  function tenues(iso) {
+    if (!cacheTenues.has(iso)) cacheTenues.set(iso, (async () => {
+      const cat = await categorie(iso); if (!cat) return null;
+      const [f, h] = await Promise.all([photos(cat, 'f'), photos(cat, 'h')]);
+      return f.length || h.length ? {cat, f, h} : null;
+    })().catch(() => { cacheTenues.delete(iso); return null; }));
+    return cacheTenues.get(iso);
+  }
+  // Les photos les plus proches de l'année choisie (date inconnue : après celles qui sont datées)
+  const trier = (l, y) => [...l].sort((a, b) => {
+    const da = a.an ? Math.abs(a.an - y) : 80, db = b.an ? Math.abs(b.an - y) : 80;
+    return (da - db) || (b.portrait - a.portrait) || (a.rang - b.rang);
+  });
+  function carteTenue(p, titre) {
+    return `<figure class="pt">
+      <div class="pt-t">${esc(titre)}</div>
+      <a href="${esc(p.page)}" target="_blank" rel="noopener"><img src="${esc(p.url)}" alt="${esc(p.legende)}" loading="lazy"></a>
+      <figcaption><b>${p.an ? 'Photo de ' + p.an : 'Date inconnue'}</b><em>${esc(p.legende)}</em></figcaption></figure>`;
+  }
+
   // Remplit le bloc .portraits d'une fiche
   async function remplir(bloc, iso, nomPays) {
     const y = Math.floor(window.Temps ? window.Temps.date() : new Date().getFullYear());
-    bloc.innerHTML = `<div class="pt-h">À quoi ressemblaient les gens · ${esc(nomPays)}, ${esc(an(y))}</div><p class="pt-msg">Chargement des portraits…</p>`;
-    let data;
-    try { data = await charger(); } catch { bloc.remove(); return; }   // données absentes : pas de bloc portraits
-    const liste = data[iso] || [];
-    if (!liste.length) { bloc.remove(); return; }   // pays sans données : pas de bloc
+    const titre = `<div class="pt-h">À quoi ressemblaient les gens · ${esc(nomPays)}, ${esc(an(y))}</div>`;
+    bloc.innerHTML = titre + '<p class="pt-msg">Chargement des tenues et des portraits…</p>';
+    const [data, tn] = await Promise.all([charger().catch(() => null), tenues(iso)]);
+    const liste = data?.[iso] || [];
+    if (!liste.length && !tn) { bloc.remove(); return; }       // rien pour ce pays : pas de bloc
     const f = choisir(liste, 'f', y), h = choisir(liste, 'h', y);
-    let i = {f: 0, h: 0};
+    const tf = tn ? trier(tn.f, y) : [], th = tn ? trier(tn.h, y) : [];
+    let i = {f: 0, h: 0}, j = {f: 0, h: 0};
     const msg = r => r.loin || !r.gens.length ? 'Aucun portrait connu pour cette époque.' : '';
     const rendu = () => {
-      const cf = f.gens.length ? carte(f.gens[i.f % f.gens.length], 'Une femme') : vide('Une femme', msg(f));
-      const ch = h.gens.length ? carte(h.gens[i.h % h.gens.length], 'Un homme') : vide('Un homme', msg(h));
-      const note = f.proche || h.proche ? '<p class="pt-note">Pas de portrait exactement à cette date : voici les plus proches dans le temps.</p>' : '';
-      const autres = f.gens.length > 1 || h.gens.length > 1 ? '<button type="button" class="pt-autre">Voir d\'autres personnes</button>' : '';
-      bloc.innerHTML = `<div class="pt-h">À quoi ressemblaient les gens · ${esc(nomPays)}, ${esc(an(y))}</div>
-        <div class="pt-duo">${ch}${cf}</div>${note}
-        <p class="pt-src">Personnes réelles et connues, nées ou citoyennes de ce territoire (Wikidata, Wikimedia Commons). ${autres}</p>`;
+      let html = titre;
+      if (tf.length || th.length) {
+        const dt = th.length ? carteTenue(th[j.h % th.length], 'Un homme') : vide('Un homme', 'Pas de photo trouvée.');
+        const df = tf.length ? carteTenue(tf[j.f % tf.length], 'Une femme') : vide('Une femme', 'Pas de photo trouvée.');
+        const autres = tf.length > 1 || th.length > 1 ? '<button type="button" class="pt-autre" data-k="t">Voir d\'autres tenues</button>' : '';
+        html += `<div class="pt-s">La tenue traditionnelle</div><div class="pt-duo">${dt}${df}</div>
+          <p class="pt-src">Photos de Wikimedia Commons (${esc(tn.cat.slice(9))}), choisies au plus près de ${esc(an(y))}. ${autres}</p>`;
+      }
+      if (liste.length) {
+        const cf = f.gens.length ? carte(f.gens[i.f % f.gens.length], 'Une femme') : vide('Une femme', msg(f));
+        const ch = h.gens.length ? carte(h.gens[i.h % h.gens.length], 'Un homme') : vide('Un homme', msg(h));
+        const note = f.proche || h.proche ? '<p class="pt-note">Pas de portrait exactement à cette date : voici les plus proches dans le temps.</p>' : '';
+        const autres = f.gens.length > 1 || h.gens.length > 1 ? '<button type="button" class="pt-autre" data-k="p">Voir d\'autres personnes</button>' : '';
+        html += `<div class="pt-s">Des personnes réelles de l'époque</div><div class="pt-duo">${ch}${cf}</div>${note}
+          <p class="pt-src">Personnes connues, nées ou citoyennes de ce territoire, avec les habits de leur temps (Wikidata, Wikimedia Commons). ${autres}</p>`;
+      }
+      bloc.innerHTML = html;
       bloc.querySelectorAll('img[data-secours]').forEach(im => im.addEventListener('error', () => {
         if (im.src !== im.dataset.secours) im.src = im.dataset.secours; }, {once: true}));
-      const b = bloc.querySelector('.pt-autre');
-      if (b) b.onclick = ev => { ev.stopPropagation(); i.f++; i.h++; rendu(); };
+      bloc.querySelectorAll('.pt-autre').forEach(b => b.onclick = ev => {
+        ev.stopPropagation();   // le bouton est remplacé : sans ça, Leaflet croit à un clic sur la carte
+        const k = b.dataset.k === 't' ? j : i; k.f++; k.h++; rendu();
+      });
     };
     rendu();
   }

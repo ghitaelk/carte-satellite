@@ -4,6 +4,7 @@ Carte du monde en vue satellite, zoomable jusqu'au niveau de la rue, avec une **
 
 **En ligne : https://ghitaelk.github.io/carte-satellite/**
 
+- Tenue traditionnelle : dans la fiche d'un pays, une photo d'un homme et d'une femme en tenue traditionnelle (Wikimedia Commons, catégories « Traditional clothing of … », demandées en direct), la plus proche possible de la date choisie, puis des personnes réelles de l'époque.
 - Lien partageable : le lieu, le zoom, la date et la fiche ouverte sont dans l'adresse (#lieu=…&zoom=…&date=…&pays=…). Bouton « Partager », et le bouton Retour du navigateur revient à l'étape précédente.
 - Noms des villes, villages, quartiers et monuments (dès le zoom 6), et des rues quand on zoome de près.
 
