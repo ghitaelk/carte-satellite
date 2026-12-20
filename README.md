@@ -11,6 +11,7 @@ Carte du monde en vue satellite, zoomable jusqu'au niveau de la rue, avec une **
 - Taper une date ou une période : `1789`, `500 av. J.-C.`, `XVe siècle`, `années 1960`, `1914-1918`, `mars 2020`, `Moyen Âge`, `Renaissance`…
   - Avant 2012 : frontières historiques (empires, royaumes, peuples) de la carte disponible la plus proche.
   - Depuis 2014 : archives d'images satellite, pour voir un lieu changer.
+  - La vraie date de la photo satellite est affichée (avec le satellite et la résolution). Pour une date donnée, c'est la photo la plus récente prise au plus tard ce jour-là ; s'il n'en existe pas, la plus ancienne disponible.
 
 ## Fichiers
 - `index.html` : la page
@@ -20,7 +21,7 @@ Carte du monde en vue satellite, zoomable jusqu'au niveau de la rue, avec une **
 - `donnees/noms-historiques.js` : traductions françaises des noms historiques
 
 ## Sources
-- Imagerie satellite et archives : Esri World Imagery et World Imagery Wayback
+- Imagerie satellite et archives : Esri World Imagery et World Imagery Wayback (dates de prise de vue : métadonnées Wayback)
 - Pays actuels et capitales : [Natural Earth](https://www.naturalearthdata.com/) (domaine public)
 - Frontières historiques : [historical-basemaps](https://github.com/aourednik/historical-basemaps) d'André Ourednik (GPL-3.0), chargées depuis jsDelivr
 - Recherche de lieux : OpenStreetMap Nominatim

@@ -383,11 +383,103 @@
   fetch('https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json').then(r => r.json()).then(cfg => {
     WAYBACK = Object.entries(cfg).map(([num, c]) => {
       const m = (c.itemTitle || '').match(/(\d{4})-(\d{2})-(\d{2})/); if (!m) return null;
-      return {num, date: new Date(+m[1], m[2] - 1, +m[3]), t: +m[1] + (m[2] - 1 + (m[3] - 1) / 31) / 12,
+      return {num, date: new Date(+m[1], m[2] - 1, +m[3]), t: +m[1] + (m[2] - 1 + (m[3] - 1) / 31) / 12, meta: c.metadataLayerUrl,
               url: c.itemURL.replace('{level}', '{z}').replace('{row}', '{y}').replace('{col}', '{x}')};
     }).filter(Boolean).sort((a, b) => a.t - b.t);
     dessiner(); majCarte();
   }).catch(() => {});
+
+  // ---------- Date réelle de prise de vue (métadonnées Esri) ----------
+  // Chaque archive Wayback a un service de métadonnées : pour un point et une échelle,
+  // il donne la date de la photo, le satellite et la résolution.
+  const ECHELLES = [106, 212, 425, 850, 1700, 3400, 6800, 13500, 27000, 54000, 108000, 216000, 432000];
+  const SATELLITES = {WV01:'WorldView-1', WV02:'WorldView-2', WV03:'WorldView-3', WV04:'WorldView-4', GE01:'GeoEye-1',
+    QB02:'QuickBird', IK02:'IKONOS', PL:'Pléiades', PHR:'Pléiades', SPOT:'SPOT', AERIAL:'Photo aérienne', Aerial:'Photo aérienne'};
+  const nomCapteur = s => !s ? '' : SATELLITES[s] || SATELLITES[s.split(/[_ -]/)[0]] ||
+    (/^(UC|DMC|ADS|Ultra)/i.test(s) ? 'Photo aérienne (avion)' : s);
+  const cacheMeta = new Map();
+  function couche(zoom) {
+    const echelle = 591657527.591555 / 2 ** Math.min(19, Math.round(zoom));
+    const i = ECHELLES.findIndex(e => echelle <= e);
+    return i < 0 ? 13 : i;
+  }
+  // → {date: Date|null, res, satellite, fournisseur} ou null
+  function photoA(rel, lat, lng, zoom) {
+    const id = couche(zoom), cle = `${rel.num}|${id}|${lat.toFixed(4)},${lng.toFixed(4)}`;
+    if (!cacheMeta.has(cle)) cacheMeta.set(cle, fetch(`${rel.meta}/${id}/query?geometry=${lng},${lat}&geometryType=esriGeometryPoint&inSR=4326` +
+      '&spatialRel=esriSpatialRelIntersects&outFields=SRC_DATE2,SRC_RES,SRC_DESC,NICE_DESC&returnGeometry=false&f=json',
+      {signal: AbortSignal.timeout(15000)})
+      .then(r => r.json()).then(j => {
+        const a = j.features?.[0]?.attributes; if (!a) return null;
+        const d = a.SRC_DATE2 ? new Date(a.SRC_DATE2) : null;
+        return {date: d && new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()), res: a.SRC_RES,
+                satellite: nomCapteur(a.SRC_DESC), fournisseur: a.NICE_DESC || ''};
+      }).catch(() => { cacheMeta.delete(cle); return null; }));
+    return cacheMeta.get(cle);
+  }
+  const tDate = d => d.getFullYear() + (d.getMonth() + (d.getDate() - 1) / 31) / 12;
+  // Parmi les archives publiées un peu avant ou après la date, garde la photo prise le plus tard
+  // possible sans dépasser la date ; s'il n'y en a aucune, la plus ancienne qui existe.
+  async function choisirPhoto(t, lat, lng, zoom) {
+    if (!WAYBACK.length) return null;
+    const avant = WAYBACK.filter(w => w.t <= t).pop();
+    const limite = Math.max(t, WAYBACK[0].t) + 1;   // les archives publiées jusqu'à un an après
+    const candidates = [...(avant ? [avant] : []), ...WAYBACK.filter(w => w.t > t && w.t <= limite)].slice(0, 24);
+    const infos = await Promise.all(candidates.map(rel => photoA(rel, lat, lng, zoom).then(p => ({rel, p}))));
+    const datees = infos.filter(x => x.p?.date);
+    if (!datees.length) return {rel: avant || WAYBACK[0], p: infos[0]?.p || null, exacte: false};
+    const ok = datees.filter(x => tDate(x.p.date) <= t + 1e-9);
+    if (ok.length) return {...ok.reduce((a, b) => b.p.date > a.p.date ? b : a), exacte: true};
+    return {...datees.reduce((a, b) => b.p.date < a.p.date ? b : a), exacte: false};
+  }
+
+  const badge = document.getElementById('photo');
+  let demandePhoto = 0, minuteurPhoto = null;
+  map.on('moveend', () => { clearTimeout(minuteurPhoto); minuteurPhoto = setTimeout(majPhoto, 350); });
+  async function majPhoto() {
+    if (!WAYBACK.length) { badge.hidden = true; return; }
+    const n = ++demandePhoto, c = map.getCenter(), z = map.getZoom(), t = centre;
+    const lat = c.lat, lng = ((c.lng + 540) % 360) - 180;
+    // 1. Tout de suite : l'archive publiée à cette date (une seule requête)
+    const avant = WAYBACK.filter(w => w.t <= t).pop() || WAYBACK[0];
+    const p0 = await photoA(avant, lat, lng, z);
+    if (n !== demandePhoto) return;
+    const suite = p0?.date && WAYBACK.some(w => w.t > t && w.t <= Math.max(t, WAYBACK[0].t) + 1);
+    montrerPhoto(t, {rel: avant, p: p0, exacte: !!p0?.date && tDate(p0.date) <= t + 1e-9}, suite);
+    if (!suite) return;
+    // 2. Puis : une photo plus récente (mais toujours d'avant la date) publiée dans une archive suivante ?
+    const choix = await choisirPhoto(t, lat, lng, z);
+    if (n !== demandePhoto) return;
+    montrerPhoto(t, choix || {rel: avant, p: p0, exacte: true}, false);
+  }
+  function montrerPhoto(t, choix, recherche) {
+    const dernier = WAYBACK[WAYBACK.length - 1];
+    // Couche à afficher : l'archive choisie, ou l'image actuelle si c'est la plus récente
+    const r = !(t >= dernier.t && choix.rel === dernier) ? choix.rel : null;
+    if (r !== release_wb) {
+      const ancienne = couche_wb;
+      couche_wb = r ? L.tileLayer(r.url, {maxNativeZoom:19, maxZoom:22, zIndex:5, attribution:'Archives © Esri World Imagery Wayback'}).addTo(map) : null;
+      // On retire l'ancienne couche seulement quand la nouvelle est chargée (pas d'écran vide)
+      if (ancienne) {
+        const retirer = () => map.removeLayer(ancienne);
+        if (couche_wb) { couche_wb.once('load', retirer); setTimeout(retirer, 5000); } else retirer();
+      }
+      release_wb = r;
+    }
+    const p = choix.p, jour = d => Journaux_texte(tDate(d) + 1e-6);
+    if (!p || !p.date) {
+      badge.innerHTML = '📷 Vue d\'ensemble : mosaïque de plusieurs photos.<br><small>Zoomez pour voir la date de la photo.</small>';
+    } else {
+      const details = [p.fournisseur, p.satellite, p.res ? (p.res < 1 ? Math.round(p.res * 100) + ' cm' : String(p.res).replace('.', ',') + ' m') + ' par pixel' : '']
+        .filter(Boolean).join(' · ');
+      const memeJour = Math.abs(tDate(p.date) - t) < 1 / 730;
+      const note = memeJour ? 'Prise ce jour-là' : choix.exacte ? `La plus récente au ${Journaux_texte(t)}` : 'Aucune photo avant cette date ici : la plus ancienne disponible';
+      badge.innerHTML = `📷 Photo prise le <b>${jour(p.date)}</b><br><small>${note}${details ? ' · ' + window.Carte.esc(details) : ''}` +
+        `${recherche ? '<br><i>Recherche d\'une photo plus récente…</i>' : ''}</small>`;
+    }
+    badge.hidden = false;
+  }
+  const Journaux_texte = t => window.Journaux ? window.Journaux.texte(window.Journaux.versJour(t)) : String(Math.floor(t));
 
   // ---------- Mise à jour de la carte selon la date ----------
   let minuteur = null, demande = 0;
@@ -395,18 +487,12 @@
   async function majCarte() {
     const n = ++demande, y = Math.floor(centre);
     const infos = [];
-    // Images satellite
-    const dernier = WAYBACK[WAYBACK.length - 1];
-    const r = WAYBACK.length && centre >= WAYBACK[0].t && centre < dernier.t ? WAYBACK.filter(w => w.t <= centre).pop() : null;
-    if (r !== release_wb) {
-      if (couche_wb) map.removeLayer(couche_wb);
-      couche_wb = r ? L.tileLayer(r.url, {maxNativeZoom:19, maxZoom:22, zIndex:5, attribution:'Archives © Esri World Imagery Wayback'}).addTo(map) : null;
-      release_wb = r;
-    }
+    // Images satellite : la photo la plus récente prise au plus tard ce jour-là (voir choisirPhoto)
+    majPhoto().catch(e => console.error('majPhoto', e));
     const jour = d => d.toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'});
-    if (r) infos.push(`Images satellite de l'archive du ${jour(r.date)}`);
-    else if (WAYBACK.length && centre >= WAYBACK[0].t) infos.push('Images satellite les plus récentes');
-    else infos.push('Images satellite actuelles (archives disponibles à partir de 2014)');
+    if (!WAYBACK.length) infos.push('Images satellite actuelles');
+    else if (centre < WAYBACK[0].t) infos.push(`Pas de photo satellite avant ${jour(WAYBACK[0].date)} : la plus ancienne disponible est affichée`);
+    else infos.push('Photo satellite la plus récente à cette date');
     // Frontières
     if (y >= DEBUT_ACTUEL) {
       window.Carte.afficherModerne();
@@ -435,6 +521,6 @@
 
   // allerJour(année, mois 1-12, jour) : place la frise sur ce jour précis
   const allerJour = (y, m, d) => aller(versT(y, m - 1, d), 0.15);
-  window.Temps = {chercher, lire, allerJour, date: () => centre, wayback: () => WAYBACK};
+  window.Temps = {chercher, lire, allerJour, choisirPhoto, photoA, date: () => centre, wayback: () => WAYBACK};
   taille(); majCarte();
 }

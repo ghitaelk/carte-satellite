@@ -98,7 +98,7 @@
       }
     } else {
       const wb = (window.Temps?.wayback() || []).filter(r => r.date >= d1 && r.date <= d2);
-      dates = wb.map(r => ({date: r.date, url: t => r.url.replace('{z}', z).replace('{y}', t.y).replace('{x}', t.x)}));
+      dates = wb.map(r => ({date: r.date, rel: r, url: t => r.url.replace('{z}', z).replace('{y}', t.y).replace('{x}', t.x)}));
     }
     if (!dates.length) { etat.textContent = 'Aucune image disponible entre ces deux dates.'; $('v-creer').disabled = false; return; }
 
@@ -108,16 +108,28 @@
     const total = dates.length * tuiles.length;
     etat.textContent = `Téléchargement des images : 0 / ${dates.length}`;
     const images = [];
-    let precedent = '';
+    let precedent = '', datePrec = '';
     for (let i = 0; i < dates.length && !annuler; i++) {
       const res = await enParallele(tuiles.map(t => () => image(dates[i].url(t))), 8, f => barre.value = (i * tuiles.length + f) / total);
       if (res.every(r => !r)) continue;                           // jour sans aucune image
       const signature = res.map(r => r?.url).join('|');
       if (s === 'esri' && signature === precedent) continue;      // archive identique à la précédente
       precedent = signature;
+      // Archives Esri : la vraie date de prise de vue au centre de l'image
+      let texteDate = joli(dates[i].date);
+      if (s === 'esri' && window.Temps?.photoA) {
+        const c = window.Carte.map.getCenter(), lng = ((c.lng + 540) % 360) - 180;
+        const p = await window.Temps.photoA(dates[i].rel, c.lat, lng, z) || await window.Temps.photoA(dates[i].rel, c.lat, lng, z);
+        texteDate = 'Archive du ' + joli(dates[i].date);           // si Esri ne donne pas la date de la photo
+        if (p?.date) {
+          if (p.date > d2) { res.forEach(r => r?.bmp.close()); continue; } // photo prise après la date de fin
+          if (iso(p.date) === datePrec) { res.forEach(r => r?.bmp.close()); continue; } // même photo, déjà filmée
+          datePrec = iso(p.date); texteDate = 'Photo du ' + joli(p.date);
+        }
+      }
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
       res.forEach((r, k) => { if (r) { const t = tuiles[k]; ctx.drawImage(r.bmp, t.dx, t.dy, t.t + 0.5, t.t + 0.5); r.bmp.close(); } });
-      if (avecDate) legende(ctx, W, H, joli(dates[i].date), s);
+      if (avecDate) legende(ctx, W, H, texteDate, s);
       images.push(await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.9)));
       etat.textContent = `Téléchargement des images : ${i + 1} / ${dates.length}` + (s === 'esri' ? ` (${images.length} différentes)` : '');
     }
