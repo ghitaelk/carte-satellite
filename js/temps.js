@@ -76,6 +76,16 @@
     // Intervalle : 1914-1918, de 1914 à 1918
     m = sansAv.match(/^(?:de\s+)?(-?\d{1,6})\s*(?:-|–|a|à|au|jusqu a)\s*(-?\d{1,6})$/);
     if (m) { let a = +m[1] * signe, b = +m[2] * signe; if (a > b) [a, b] = [b, a]; return {debut: a, fin: b + 1}; }
+    // Date précise : 14 juillet 1789, 1er mai 1897, 14/07/1789, 1789-07-14
+    const versT = (y, mo, d) => { const bis = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0, n = bis ? 366 : 365;
+      const jm = [31, bis ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      return y + (jm.slice(0, mo).reduce((a, b) => a + b, 0) + d - 0.5) / n; };
+    m = s.match(/^(\d{1,2})(?:er)?\s+([a-zû.]+)\s+(\d{1,4})$/);
+    if (m) { const i = MOIS_LONG.findIndex(x => norm(x).startsWith(m[2].replace('.', '').slice(0, 4)));
+      if (i >= 0 && +m[1] >= 1 && +m[1] <= 31) return {t: versT(+m[3], i, +m[1]), span: 0.5}; }
+    m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{3,4})$/) || s.match(/^(\d{3,4})-(\d{1,2})-(\d{1,2})$/);
+    if (m) { const [y, mo, d] = m[1].length > 2 ? [+m[1], +m[2], +m[3]] : [+m[3], +m[2], +m[1]];
+      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return {t: versT(y, mo - 1, d), span: 0.5}; }
     // Mois + année : mars 2020
     m = s.match(/^([a-zéû.]+)\s+(\d{4})$/);
     if (m) { const i = MOIS_LONG.findIndex(x => norm(x).startsWith(m[1].replace('.', '').slice(0, 4)));
@@ -148,7 +158,8 @@
   function afficherDate() {
     const y = Math.floor(centre);
     let txt;
-    if (span <= 4) { const mo = Math.min(11, Math.floor((centre - y) * 12)); txt = `${MOIS_LONG[mo]} ${y}`; }
+    if (span <= 1.5 && window.Journaux) txt = window.Journaux.texte(window.Journaux.versJour(centre));
+    else if (span <= 4) { const mo = Math.min(11, Math.floor((centre - y) * 12)); txt = `${MOIS_LONG[mo]} ${y}`; }
     else txt = an(y);
     const ep = EPOQUES.find(e => centre >= e[1] && centre < e[2] + 0.01);
     dateEl.innerHTML = `<b>${esc(txt)}</b><span>${esc(siecle(y))}${ep ? ' · ' + esc(ep[0]) : ''}</span>`;
@@ -305,11 +316,13 @@
     const html = `<div class="pp"><h3>${esc(nom)}</h3>${orig}<table>
       <tr><td>Carte de</td><td>${esc(an(annee))}</td></tr>${sujet}${partie}
       <tr><td>Frontières</td><td>${esc(PRECISION[p.BORDERPRECISION] || '—')}</td></tr></table>
-      <a href="https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(nom)}" target="_blank" rel="noopener">En savoir plus sur Wikipédia</a><div class="portraits"></div></div>`;
+      <a href="https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(nom)}" target="_blank" rel="noopener">En savoir plus sur Wikipédia</a><div class="journaux"></div><div class="portraits"></div></div>`;
     const pop = L.popup({maxWidth:400, autoPanPaddingTopLeft:[10,70]}).setLatLng(latlng).setContent(window.Carte.element(html)).openOn(map);
     // Portraits : pays actuel situé sous le point cliqué
     const actuel = window.Portraits && window.Portraits.paysSous(latlng.lat, latlng.lng);
     if (actuel) window.Portraits.remplir(pop.getElement().querySelector('.portraits'), actuel.iso, actuel.n).then(() => pop.update());
+    const jx = pop.getElement().querySelector('.journaux');
+    if (actuel && window.Journaux) { window.Journaux.remplir(jx, actuel.iso); pop.update(); } else jx.remove();
   }
 
   // ---------- Archives satellite Esri Wayback ----------

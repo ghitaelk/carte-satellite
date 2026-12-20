@@ -27,6 +27,18 @@
   .pp button{margin-top:8px;padding:6px 10px;border:0;border-radius:6px;background:#1a73e8;color:#fff;cursor:pointer}
   .pp a{display:inline-block;margin-top:8px;color:#1a73e8}
 
+  /* ---------- Dans les journaux ---------- */
+  .journaux{margin-top:10px;border-top:1px solid #e3e6ea;padding-top:8px;width:min(360px,72vw)}
+  .jx-h{font-weight:600;font-size:14px;margin-bottom:6px}
+  .jx{background:#f6f1e7;border:1px solid #e4dccb;border-radius:8px;padding:8px 10px;font-family:Georgia,"Times New Roman",serif;color:#222}
+  .jx-d{font-size:12px;color:#6b5f48;font-family:system-ui,sans-serif}.jx-d span{color:#8a7f6a}
+  .jx h4{margin:3px 0 4px;font-size:16px;line-height:1.2}
+  .jx p{margin:0;font-size:13.5px;line-height:1.4}
+  .jx-l{font-size:12px;color:#555;margin-top:6px}.pp .jx-l a{margin:0}
+  .pp .jx-w{font-size:12px;margin-top:6px}
+  .jx-nav{display:flex;gap:6px;margin-top:6px}
+  .pp .jx-nav button{margin:0;padding:4px 8px;font-size:12px}.pp .jx-nav button:disabled{opacity:.4;cursor:default}
+
   /* ---------- Portraits ---------- */
   .portraits{margin-top:10px;border-top:1px solid #e3e6ea;padding-top:8px;width:min(360px,72vw)}
   .pt-h{font-weight:600;font-size:14px;margin-bottom:6px}
@@ -111,5 +123,8 @@
 <script src="js/temps.js"></script>
 <!-- Portraits (Wikidata / Wikimedia Commons), données chargées à la demande -->
 <script src="js/portraits.js"></script>
+<!-- Faits divers et journaux du jour (Gallica) -->
+<script src="donnees/faits-divers.js"></script>
+<script src="js/journaux.js"></script>
 </body>
 </html>

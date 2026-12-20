@@ -78,6 +78,7 @@
     let data;
     try { data = await charger(); } catch { bloc.remove(); return; }   // données absentes : pas de bloc portraits
     const liste = data[iso] || [];
+    if (!liste.length) { bloc.remove(); return; }   // pays sans données : pas de bloc
     const f = choisir(liste, 'f', y), h = choisir(liste, 'h', y);
     let i = {f: 0, h: 0};
     const msg = r => r.loin || !r.gens.length ? 'Aucun portrait connu pour cette époque.' : '';
