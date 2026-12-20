@@ -72,10 +72,14 @@
       <tr><td>Continent</td><td>${esc(CONT[p.c] || p.c)}</td></tr>
       <tr><td>Région</td><td>${esc(SUB[p.s] || p.s)}</td></tr>
       <tr><td>Population</td><td>${fmt(p.pop)}</td></tr></table>
-      <button type="button">Zoomer sur le pays</button></div>`;
-    const pop = L.popup({maxWidth:320}).setLatLng(latlng || [p.ly, p.lx]).setContent(html).openOn(map);
+      <button type="button">Zoomer sur le pays</button><div class="portraits"></div></div>`;
+    const pop = L.popup({maxWidth:400, autoPanPaddingTopLeft:[10,70]}).setLatLng(latlng || [p.ly, p.lx]).setContent(element(html)).openOn(map);
     pop.getElement().querySelector('button').onclick = () => map.flyToBounds(layer.getBounds(), {duration:1.5, maxZoom:12});
+    if (window.Portraits) window.Portraits.remplir(pop.getElement().querySelector('.portraits'), p.iso, p.n).then(() => pop.update());
   }
+
+  // Contenu de fiche en élément (et non en texte) : pop.update() le garde tel quel, portraits compris
+  const element = html => { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; };
 
   // ---------- Noms sur la carte (selon le zoom) ----------
   let etiquettes = [];          // [{m: marker, ml: zoom minimal}]
@@ -157,5 +161,5 @@
   });
   map.on('click', () => res.style.display = 'none');
 
-  window.Carte = {map, canvas, esc, etiquette, surligner, afficherModerne, afficherHistorique};
+  window.Carte = {map, canvas, esc, element, etiquette, surligner, afficherModerne, afficherHistorique};
 }

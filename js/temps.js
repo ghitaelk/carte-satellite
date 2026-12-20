@@ -305,8 +305,11 @@
     const html = `<div class="pp"><h3>${esc(nom)}</h3>${orig}<table>
       <tr><td>Carte de</td><td>${esc(an(annee))}</td></tr>${sujet}${partie}
       <tr><td>Frontières</td><td>${esc(PRECISION[p.BORDERPRECISION] || '—')}</td></tr></table>
-      <a href="https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(nom)}" target="_blank" rel="noopener">En savoir plus sur Wikipédia</a></div>`;
-    L.popup({maxWidth:320}).setLatLng(latlng).setContent(html).openOn(map);
+      <a href="https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(nom)}" target="_blank" rel="noopener">En savoir plus sur Wikipédia</a><div class="portraits"></div></div>`;
+    const pop = L.popup({maxWidth:400, autoPanPaddingTopLeft:[10,70]}).setLatLng(latlng).setContent(window.Carte.element(html)).openOn(map);
+    // Portraits : pays actuel situé sous le point cliqué
+    const actuel = window.Portraits && window.Portraits.paysSous(latlng.lat, latlng.lng);
+    if (actuel) window.Portraits.remplir(pop.getElement().querySelector('.portraits'), actuel.iso, actuel.n).then(() => pop.update());
   }
 
   // ---------- Archives satellite Esri Wayback ----------
@@ -364,6 +367,6 @@
   function hauteur() { document.documentElement.style.setProperty('--th', panneau.offsetHeight + 'px'); map.invalidateSize(); }
   new ResizeObserver(hauteur).observe(panneau);
 
-  window.Temps = {chercher, lire};
+  window.Temps = {chercher, lire, date: () => centre};
   taille(); majCarte();
 }
