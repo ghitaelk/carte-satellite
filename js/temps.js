@@ -317,7 +317,7 @@
       <tr><td>Carte de</td><td>${esc(an(annee))}</td></tr>${sujet}${partie}
       <tr><td>Frontières</td><td>${esc(PRECISION[p.BORDERPRECISION] || '—')}</td></tr></table>
       <a href="https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(nom)}" target="_blank" rel="noopener">En savoir plus sur Wikipédia</a><div class="journaux"></div><div class="portraits"></div></div>`;
-    const pop = L.popup({maxWidth:400, autoPanPaddingTopLeft:[10,70]}).setLatLng(latlng).setContent(window.Carte.element(html)).openOn(map);
+    const pop = window.Carte.fiche().setLatLng(latlng).setContent(window.Carte.element(html)).openOn(map);
     // Portraits : pays actuel situé sous le point cliqué
     const actuel = window.Portraits && window.Portraits.paysSous(latlng.lat, latlng.lng);
     if (actuel) window.Portraits.remplir(pop.getElement().querySelector('.portraits'), actuel.iso, actuel.n).then(() => pop.update());

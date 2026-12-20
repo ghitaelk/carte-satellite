@@ -138,13 +138,14 @@ ids = sorted({x[2] for l in resultat.values() for x in l})
 noms = {}
 for k in range(0, len(ids), 400):
     lot = ids[k:k + 400]
-    rs = requete('''SELECT ?p ?fr ?en ?desc WHERE { VALUES ?p { %s }
+    rs = requete('''SELECT ?p ?fr ?en ?mul ?desc WHERE { VALUES ?p { %s }
       OPTIONAL { ?p rdfs:label ?fr FILTER(LANG(?fr) = "fr") } OPTIONAL { ?p rdfs:label ?en FILTER(LANG(?en) = "en") }
+      OPTIONAL { ?p rdfs:label ?mul FILTER(LANG(?mul) = "mul") }
       OPTIONAL { ?p schema:description ?desc FILTER(LANG(?desc) = "fr") } }''' % ' '.join('wd:' + i for i in lot),
-      'noms_' + hashlib.md5(' '.join(lot).encode()).hexdigest()[:12])
+      'noms2_' + hashlib.md5(' '.join(lot).encode()).hexdigest()[:12])
     for r in rs or []:
         val = lambda x: x.split('"')[1] if x and '"' in x else ''
-        noms[q(r['p'])] = (val(r.get('fr')) or val(r.get('en')), val(r.get('desc')))
+        noms[q(r['p'])] = (val(r.get('fr')) or val(r.get('mul')) or val(r.get('en')), val(r.get('desc')))
     log('noms', k + len(lot), '/', len(ids))
 
 # 5. Écriture : { ISO: [[sexe, QID, naissance, décès, fichier, notoriété, nom, description], ...] }
