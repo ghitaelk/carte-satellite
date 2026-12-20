@@ -54,43 +54,36 @@
       layer.on({
         mouseover(){ if (layer !== selected) layer.setStyle({fillOpacity:0.15, weight:2.5}); },
         mouseout(){ if (layer !== selected) layer.setStyle(base); },
-        click(e){ select(layer, e.latlng); }
+        click(){ select(layer); }
       });
     }
   });
 
-  // Sélection commune (pays actuels et entités historiques)
+  // Sélection commune (pays actuels et entités historiques) ; renvoie la fonction qui annule le surlignage
   function surligner(layer, styleRepos) {
-    map.closePopup();
     selected = layer; selBase = styleRepos;
     layer.setStyle({fillOpacity:0.3, weight:3, color:'#fff', fillColor:'#1a73e8'});
+    return () => { layer.setStyle(styleRepos); if (selected === layer) selected = null; };
   }
   // Pays dont la fiche est ouverte (pour le lien partageable)
   let isoOuvert = null;
   const ficheOuverte = iso => { isoOuvert = iso; if (window.Partage) window.Partage.noter(); };
-  map.on('popupclose', () => { if (selected) { selected.setStyle(selBase); selected = null; } ficheOuverte(null); });
 
-  function select(layer, latlng) {
-    surligner(layer, base);
+  function select(layer) {
     const p = layer.feature.properties;
-    const html = `<div class="pp"><h3><span class="fl">${flag(p.iso)}</span>${esc(p.n)}</h3><table>
-      <tr><td>Capitale</td><td>${p.cap.length ? p.cap.map(esc).join(', ') : '—'}</td></tr>
-      <tr><td>Continent</td><td>${esc(CONT[p.c] || p.c)}</td></tr>
-      <tr><td>Région</td><td>${esc(SUB[p.s] || p.s)}</td></tr>
-      <tr><td>Population</td><td>${fmt(p.pop)}</td></tr></table>
-      <button type="button">Zoomer sur le pays</button><div class="journaux"></div><div class="portraits"></div></div>`;
-    const pop = fiche().setLatLng(latlng || [p.ly, p.lx]).setContent(element(html)).openOn(map);
-    ficheOuverte(p.iso);
-    pop.getElement().querySelector('button').onclick = () => map.flyToBounds(layer.getBounds(), {duration:1.5, maxZoom:12});
-    const blocP = pop.getElement().querySelector('.portraits');
-    const majPortraits = () => window.Portraits && window.Portraits.remplir(blocP, p.iso, p.n).then(() => pop.update());
-    majPortraits();
-    const jx = pop.getElement().querySelector('.journaux');
-    if (window.Journaux) { window.Journaux.remplir(jx, p.iso, () => { majPortraits(); pop.update(); }); pop.update(); } else jx.remove();
+    const annuler = surligner(layer, base);
+    window.Panneau.ouvrir({
+      titre: `<span class="fl">${flag(p.iso)}</span>${esc(p.n)}`, iso: p.iso, nomPays: p.n, onFermer: annuler,
+      infos: `<table class="pn-table">
+        <tr><td>Capitale</td><td>${p.cap.length ? p.cap.map(esc).join(', ') : '—'}</td></tr>
+        <tr><td>Continent</td><td>${esc(CONT[p.c] || p.c)}</td></tr>
+        <tr><td>Région</td><td>${esc(SUB[p.s] || p.s)}</td></tr>
+        <tr><td>Population</td><td>${fmt(p.pop)}</td></tr></table>
+        <button type="button" class="pn-bouton">Zoomer sur le pays</button>
+        <a class="pn-lien" href="https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(p.n)}" target="_blank" rel="noopener">En savoir plus sur Wikipédia</a>`,
+      apresInfos: c => c.querySelector('button').onclick = () => map.flyToBounds(layer.getBounds(), {duration:1.5, maxZoom:12})
+    });
   }
-
-  // Fiche : jamais plus haute que la carte (sinon le bas passe sous la frise) ; on fait défiler son contenu
-  const fiche = () => L.popup({maxWidth:400, maxHeight:Math.max(220, map.getSize().y - 100), autoPanPaddingTopLeft:[10,70], autoPanPaddingBottomRight:[10,10]});
 
   // Contenu de fiche en élément (et non en texte) : pop.update() le garde tel quel, portraits compris
   const element = html => { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; };
@@ -122,14 +115,14 @@
   let epoque = null;
   function afficherModerne() {
     if (epoque === 'moderne') return;
-    epoque = 'moderne'; if (!options.garderFiche) map.closePopup();
+    epoque = 'moderne'; if (window.Panneau) window.Panneau.changementEpoque();
     grpFrontieres.clearLayers(); grpFrontieres.addLayer(pays);
     grpCapitales.clearLayers(); capitales.forEach(c => grpCapitales.addLayer(c));
     setEtiquettes(etiquettesModernes);
   }
   function afficherHistorique(couche, liste) {
     if (epoque === couche) return;
-    epoque = couche; if (!options.garderFiche) map.closePopup();
+    epoque = couche; if (window.Panneau) window.Panneau.changementEpoque();
     grpFrontieres.clearLayers(); grpFrontieres.addLayer(couche);
     grpCapitales.clearLayers();
     setEtiquettes(liste);
@@ -181,10 +174,10 @@
   map.on('click', () => res.style.display = 'none');
 
   // Ouvre la fiche d'un pays actuel à partir de son code (FR, MA…)
-  function ouvrirPays(iso, latlng) {
+  function ouvrirPays(iso) {
     let trouve = null; pays.eachLayer(l => { if (l.feature.properties.iso === iso) trouve = l; });
-    if (trouve) select(trouve, latlng);
+    if (trouve) select(trouve);
     return !!trouve;
   }
-  window.Carte = {map, canvas, esc, element, fiche, options, ficheOuverte, iso: () => isoOuvert, ouvrirPays, etiquette, surligner, afficherModerne, afficherHistorique};
+  window.Carte = {map, canvas, esc, element, options, ficheOuverte, iso: () => isoOuvert, ouvrirPays, etiquette, surligner, afficherModerne, afficherHistorique};
 }

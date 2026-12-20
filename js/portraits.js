@@ -5,7 +5,7 @@
   let chargement = null;
   const charger = () => chargement ||= new Promise((ok, ko) => {
     const s = document.createElement('script');
-    s.src = 'donnees/portraits.js?v=20261220h';
+    s.src = 'donnees/portraits.js?v=20261220i';
     s.onload = () => window.PORTRAITS ? ok(window.PORTRAITS) : ko();
     s.onerror = () => { chargement = null; ko(); };
     document.head.appendChild(s);
@@ -75,7 +75,7 @@
   // Catégorie « Traditional clothing of <pays> » et ses sous-catégories (kimono, caftan, dirndl…),
   // une recherche pour les femmes et une pour les hommes ; on garde la photo la plus proche de la date.
   const COMMONS = 'https://commons.wikimedia.org/w/api.php';
-  const api = p => fetch(COMMONS + '?' + new URLSearchParams({...p, format: 'json', formatversion: '2', origin: '*'}))
+  const api = p => fetch(COMMONS + '?' + new URLSearchParams({...p, format: 'json', formatversion: '2', origin: '*'}), {signal: AbortSignal.timeout(15000)})
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
   const MOTS = {f: 'woman OR women OR girl OR girls OR bride OR femme OR femmes', h: 'man OR men OR boy OR boys OR groom OR homme OR hommes'};
   const FEMME = /\b(women|woman|girls?|female|bride|mother|lady|ladies|femmes?|fille|frau|frauen|mujer(es)?|donna|donne|mulher|kvinna|kobieta)\b/i;
@@ -137,40 +137,56 @@
   async function remplir(bloc, iso, nomPays) {
     const y = Math.floor(window.Temps ? window.Temps.date() : new Date().getFullYear());
     const titre = `<div class="pt-h">À quoi ressemblaient les gens · ${esc(nomPays)}, ${esc(an(y))}</div>`;
-    bloc.innerHTML = titre + '<p class="pt-msg">Chargement des tenues et des portraits…</p>';
-    const [data, tn] = await Promise.all([charger().catch(() => null), tenues(iso)]);
-    const liste = data?.[iso] || [];
-    if (!liste.length && !tn) { bloc.remove(); return; }       // rien pour ce pays : pas de bloc
-    const f = choisir(liste, 'f', y), h = choisir(liste, 'h', y);
-    const tf = tn ? trier(tn.f, y) : [], th = tn ? trier(tn.h, y) : [];
-    let i = {f: 0, h: 0}, j = {f: 0, h: 0};
-    const msg = r => r.loin || !r.gens.length ? 'Aucun portrait connu pour cette époque.' : '';
-    const rendu = () => {
-      let html = titre;
-      if (tf.length || th.length) {
+    bloc.innerHTML = titre + '<div class="pt-zt"><p class="pt-msg">Recherche de photos en tenue traditionnelle…</p></div><div class="pt-zp"><p class="pt-msg">Chargement des portraits…</p></div>';
+    const zt = bloc.querySelector('.pt-zt'), zp = bloc.querySelector('.pt-zp');
+    const brancher = zone => {
+      zone.querySelectorAll('img').forEach(im => im.addEventListener('error', () => {
+        if (im.dataset.secours && im.src !== im.dataset.secours) { im.src = im.dataset.secours; return; }
+        im.replaceWith(Object.assign(document.createElement('div'), {className: 'pt-sans', textContent: 'Image indisponible'}));
+      }));
+    };
+    // Les deux parties arrivent chacune à son rythme : l'une n'attend pas l'autre
+    let restant = 2;
+    const fini = (zone, vide) => { if (vide) zone.remove(); if (--restant === 0 && !bloc.querySelector('.pt-zt, .pt-zp')) bloc.remove(); };
+
+    const tenuesPrete = tenues(iso).then(tn => {
+      if (!bloc.isConnected) return;
+      const tf = tn ? trier(tn.f, y) : [], th = tn ? trier(tn.h, y) : [];
+      if (!tf.length && !th.length) return fini(zt, true);
+      const j = {f: 0, h: 0};
+      const rendu = () => {
         const dt = th.length ? carteTenue(th[j.h % th.length], 'Un homme') : vide('Un homme', 'Pas de photo trouvée.');
         const df = tf.length ? carteTenue(tf[j.f % tf.length], 'Une femme') : vide('Une femme', 'Pas de photo trouvée.');
-        const autres = tf.length > 1 || th.length > 1 ? '<button type="button" class="pt-autre" data-k="t">Voir d\'autres tenues</button>' : '';
-        html += `<div class="pt-s">La tenue traditionnelle</div><div class="pt-duo">${dt}${df}</div>
+        const autres = tf.length > 1 || th.length > 1 ? '<button type="button" class="pt-autre">Voir d\'autres tenues</button>' : '';
+        zt.innerHTML = `<div class="pt-s">La tenue traditionnelle</div><div class="pt-duo">${dt}${df}</div>
           <p class="pt-src">Photos de Wikimedia Commons (${esc(tn.cat.slice(9))}), choisies au plus près de ${esc(an(y))}. ${autres}</p>`;
-      }
-      if (liste.length) {
+        brancher(zt);
+        const b = zt.querySelector('.pt-autre');
+        if (b) b.onclick = ev => { ev.stopPropagation(); j.f++; j.h++; rendu(); };
+      };
+      rendu(); fini(zt, false);
+    });
+
+    const portraitsPrets = charger().catch(() => null).then(data => {
+      if (!bloc.isConnected) return;
+      const liste = data?.[iso] || [];
+      if (!liste.length) return fini(zp, true);
+      const f = choisir(liste, 'f', y), h = choisir(liste, 'h', y), i = {f: 0, h: 0};
+      const msg = r => r.loin || !r.gens.length ? 'Aucun portrait connu pour cette époque.' : '';
+      const rendu = () => {
         const cf = f.gens.length ? carte(f.gens[i.f % f.gens.length], 'Une femme') : vide('Une femme', msg(f));
         const ch = h.gens.length ? carte(h.gens[i.h % h.gens.length], 'Un homme') : vide('Un homme', msg(h));
         const note = f.proche || h.proche ? '<p class="pt-note">Pas de portrait exactement à cette date : voici les plus proches dans le temps.</p>' : '';
-        const autres = f.gens.length > 1 || h.gens.length > 1 ? '<button type="button" class="pt-autre" data-k="p">Voir d\'autres personnes</button>' : '';
-        html += `<div class="pt-s">Des personnes réelles de l'époque</div><div class="pt-duo">${ch}${cf}</div>${note}
+        const autres = f.gens.length > 1 || h.gens.length > 1 ? '<button type="button" class="pt-autre">Voir d\'autres personnes</button>' : '';
+        zp.innerHTML = `<div class="pt-s">Des personnes réelles de l'époque</div><div class="pt-duo">${ch}${cf}</div>${note}
           <p class="pt-src">Personnes connues, nées ou citoyennes de ce territoire, avec les habits de leur temps (Wikidata, Wikimedia Commons). ${autres}</p>`;
-      }
-      bloc.innerHTML = html;
-      bloc.querySelectorAll('img[data-secours]').forEach(im => im.addEventListener('error', () => {
-        if (im.src !== im.dataset.secours) im.src = im.dataset.secours; }, {once: true}));
-      bloc.querySelectorAll('.pt-autre').forEach(b => b.onclick = ev => {
-        ev.stopPropagation();   // le bouton est remplacé : sans ça, Leaflet croit à un clic sur la carte
-        const k = b.dataset.k === 't' ? j : i; k.f++; k.h++; rendu();
-      });
-    };
-    rendu();
+        brancher(zp);
+        const b = zp.querySelector('.pt-autre');
+        if (b) b.onclick = ev => { ev.stopPropagation(); i.f++; i.h++; rendu(); };
+      };
+      rendu(); fini(zp, false);
+    });
+    await Promise.all([tenuesPrete, portraitsPrets]);
   }
 
   window.Portraits = {remplir, paysSous};

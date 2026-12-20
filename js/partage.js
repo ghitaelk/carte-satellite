@@ -86,9 +86,9 @@
       // La fiche ne doit pas se fermer pendant le changement de cartes historiques
       const O = window.Carte.options; O.garderFiche++;
       try {
-        if (!iso) map.closePopup();
+        if (!iso && window.Panneau) window.Panneau.fermer();
         if (d) await (anime ? T.aller(d.t, d.span) : T.placer(d.t, d.span));
-        if (iso) window.Carte.ouvrirPays(iso, map.getCenter());   // (ré)ouverte pour la nouvelle date
+        if (iso) window.Carte.ouvrirPays(iso);   // (ré)ouverte pour la nouvelle date
       } finally { O.garderFiche--; }
     } finally {
       // on laisse passer les « moveend » de la restauration avant de réécouter

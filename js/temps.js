@@ -359,24 +359,21 @@
   }
 
   function fiche(layer, nom, p, annee, latlng, styleRepos) {
-    surligner(layer, styleRepos); layer._choisi = true;
-    map.once('popupclose', () => { layer._choisi = false; });
+    const annuler = surligner(layer, styleRepos); layer._choisi = true;
     const orig = p.NAME.trim() !== nom ? `<div class="orig">${esc(p.NAME)}</div>` : '';
     const sujet = p.SUBJECTO && p.SUBJECTO !== p.NAME ? `<tr><td>Sous l'autorité de</td><td>${esc(fr(p.SUBJECTO))}</td></tr>` : '';
     const partie = p.PARTOF && p.PARTOF !== p.NAME && p.PARTOF !== p.SUBJECTO ? `<tr><td>Fait partie de</td><td>${esc(fr(p.PARTOF))}</td></tr>` : '';
-    const html = `<div class="pp"><h3>${esc(nom)}</h3>${orig}<table>
-      <tr><td>Carte de</td><td>${esc(an(annee))}</td></tr>${sujet}${partie}
-      <tr><td>Frontières</td><td>${esc(PRECISION[p.BORDERPRECISION] || '—')}</td></tr></table>
-      <a href="https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(nom)}" target="_blank" rel="noopener">En savoir plus sur Wikipédia</a><div class="journaux"></div><div class="portraits"></div></div>`;
-    const pop = window.Carte.fiche().setLatLng(latlng).setContent(window.Carte.element(html)).openOn(map);
-    // Portraits : pays actuel situé sous le point cliqué
+    // Journaux et portraits : pays actuel situé sous le point cliqué
     const actuel = window.Portraits && window.Portraits.paysSous(latlng.lat, latlng.lng);
-    window.Carte.ficheOuverte(actuel ? actuel.iso : null);
-    const blocP = pop.getElement().querySelector('.portraits');
-    const majPortraits = () => actuel && window.Portraits && window.Portraits.remplir(blocP, actuel.iso, actuel.n).then(() => pop.update());
-    majPortraits();
-    const jx = pop.getElement().querySelector('.journaux');
-    if (actuel && window.Journaux) { window.Journaux.remplir(jx, actuel.iso, () => { majPortraits(); pop.update(); }); pop.update(); } else jx.remove();
+    window.Panneau.ouvrir({
+      titre: esc(nom), iso: actuel ? actuel.iso : null, nomPays: actuel ? actuel.n : '', historique: true,
+      onFermer: () => { layer._choisi = false; annuler(); },
+      infos: `${orig}<table class="pn-table">
+        <tr><td>Carte de</td><td>${esc(an(annee))}</td></tr>${sujet}${partie}
+        <tr><td>Frontières</td><td>${esc(PRECISION[p.BORDERPRECISION] || '—')}</td></tr>
+        ${actuel ? `<tr><td>Aujourd'hui</td><td>${esc(actuel.n)}</td></tr>` : ''}</table>
+        <a class="pn-lien" href="https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(nom)}" target="_blank" rel="noopener">En savoir plus sur Wikipédia</a>`
+    });
   }
 
   // ---------- Archives satellite Esri Wayback ----------
@@ -512,6 +509,7 @@
     }
     if (n === demande) infoEl.textContent = infos.join(' · ');
     if (window.Partage) window.Partage.noter();
+    if (window.Panneau) window.Panneau.majDate();
   }
 
   // ---------- Masquer / afficher la frise ----------
