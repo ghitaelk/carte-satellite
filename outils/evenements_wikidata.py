@@ -217,7 +217,9 @@ def main():
             f.write(f'// [date, QID, titre, description, nb de Wikipédias, article frwiki, image Commons, lat, lng]\n')
             f.write(f'(window.EVENEMENTS ||= {{}})[{json.dumps(iso)}] = ' + json.dumps(liste, ensure_ascii=False, separators=(',', ':')) + ';\n')
     with open(os.path.join(SORTIE, 'monde.js'), 'w', encoding='utf-8') as f:
-        f.write('// Événement le plus populaire de chaque jour, tous pays confondus (outils/evenements_wikidata.py, Wikidata).\n')
+        # Seulement les jours dont l'événement est connu (≥ 10 Wikipédias) : le fichier reste léger
+        monde = {j: e for j, e in monde.items() if e[4] >= 10}
+        f.write('// Événement le plus populaire de chaque jour, tous pays confondus, s\'il est dans au moins 10 Wikipédias (outils/evenements_wikidata.py, Wikidata).\n')
         f.write('// [date, QID, titre, description, nb de Wikipédias, article frwiki, image, lat, lng, pays]\n')
         f.write('window.EVENEMENTS_MONDE = ' + json.dumps([monde[j] for j in sorted(monde)], ensure_ascii=False, separators=(',', ':')) + ';\n')
     log('écrit', len(par_pays), 'pays,', total, 'événements ;', len(monde), 'jours dans monde.js')

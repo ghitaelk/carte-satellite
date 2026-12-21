@@ -1,0 +1,3 @@
+// Événements du jour (TK), générés par outils/evenements_wikidata.py — source : Wikidata.
+// [date, QID, titre, description, nb de Wikipédias, article frwiki, image Commons, lat, lng]
+(window.EVENEMENTS ||= {})["TK"] = [["2006-02-15","Q740185","Référendum d'auto-détermination de Tokelau de 2006","",7,"Référendum_d'autodétermination_des_Tokelau_de_2006","",-9.167,-171.833],["2007-10-20","Q2749351","Référendum d'auto-détermination de Tokelau de 2007","referendums",6,"Référendum_d'autodétermination_des_Tokelau_de_2007","",-9.167,-171.833],["2022-12-21","Q115866912","COVID-19 pandemic in Tokelau","",4,"","",-9.167,-171.833]];

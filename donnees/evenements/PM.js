@@ -1,0 +1,3 @@
+// Événements du jour (PM), générés par outils/evenements_wikidata.py — source : Wikidata.
+// [date, QID, titre, description, nb de Wikipédias, article frwiki, image Commons, lat, lng]
+(window.EVENEMENTS ||= {})["PM"] = [["1941-12-24","Q3418131","ralliement de Saint-Pierre-et-Miquelon à la France libre","opération française durant la Seconde Guerre mondiale",4,"Ralliement_de_Saint-Pierre-et-Miquelon_à_la_France_libre","",46.778,-56.178],["1976-03-07","Q60836343","Référendum de 1976 sur la départementalisation à Saint-Pierre-et-Miquelon","",2,"Référendum_de_1976_sur_la_départementalisation_à_Saint-Pierre-et-Miquelon","",46.85,-56.3]];
